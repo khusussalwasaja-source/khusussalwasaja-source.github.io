@@ -144,8 +144,8 @@ function createBuildingDistrict(scene, random, lowPower = false) {
         const width = 7 + random() * 8;
         const depth = 7 + random() * 8;
         const height = 10 + Math.pow(random(), 0.62) * 42;
-        const bx = centerX + (random() - 0.5) * 12;
-        const bz = centerZ + (random() - 0.5) * 12;
+        const bx = centerX + (random() - 0.5) * 8;
+        const bz = centerZ + (random() - 0.5) * 8;
         const palette = [0x657383, 0x7d8c99, 0x495b6d, 0x9b9b96, 0x4e6877, 0x858b8d];
         buildingMaterial.color.setHex(palette[Math.floor(random() * palette.length)]);
         const building = new THREE.Mesh(new THREE.BoxGeometry(width, height, depth), buildingMaterial.clone());
@@ -390,6 +390,15 @@ export function createCity(canvas, callbacks = {}) {
     };
   }
 
+  function constrainCamera() {
+    camera.position.x = clamp(camera.position.x, -215, 215);
+    camera.position.z = clamp(camera.position.z, -215, 215);
+    camera.position.y = clamp(camera.position.y, 2.2, 160);
+    controls.target.x = clamp(controls.target.x, -215, 215);
+    controls.target.z = clamp(controls.target.z, -215, 215);
+    controls.target.y = clamp(controls.target.y, 0, 125);
+  }
+
   function move(direction, distance = 2.1) {
     const forward = camera.getWorldDirection(new THREE.Vector3());
     forward.y = 0;
@@ -407,8 +416,7 @@ export function createCity(canvas, callbacks = {}) {
     offset.multiplyScalar(distance);
     camera.position.add(offset);
     controls.target.add(offset);
-    camera.position.y = clamp(camera.position.y, 2.2, 160);
-    controls.target.y = clamp(controls.target.y, 0, 125);
+    constrainCamera();
   }
 
   const pressedKeys = new Set();
@@ -440,6 +448,7 @@ export function createCity(canvas, callbacks = {}) {
   let sampleTime = 0;
   let sampleFrames = 0;
   let elapsed = 0;
+  let animationId = 0;
 
   function animate(now) {
     if (disposed) return;
@@ -501,11 +510,11 @@ export function createCity(canvas, callbacks = {}) {
         direction.normalize().multiplyScalar(delta * 15);
         camera.position.add(direction);
         controls.target.add(direction);
-        camera.position.y = clamp(camera.position.y, 2.2, 160);
-        controls.target.y = clamp(controls.target.y, 0, 125);
+        constrainCamera();
       }
     }
     controls.update();
+    constrainCamera();
     renderer.render(scene, camera);
 
     if (sampleTime >= 5) {
@@ -523,8 +532,18 @@ export function createCity(canvas, callbacks = {}) {
       sampleTime = 0;
       sampleFrames = 0;
     }
-    requestAnimationFrame(animate);
+    animationId = requestAnimationFrame(animate);
   }
+
+  const onVisibilityChange = () => {
+    if (document.hidden) {
+      cancelAnimationFrame(animationId);
+    } else if (!disposed) {
+      lastFrame = performance.now();
+      animationId = requestAnimationFrame(animate);
+    }
+  };
+  document.addEventListener("visibilitychange", onVisibilityChange);
 
   const contextLost = (event) => {
     event.preventDefault();
@@ -534,7 +553,7 @@ export function createCity(canvas, callbacks = {}) {
   canvas.addEventListener("webglcontextlost", contextLost, false);
   renderer.setSize(canvas.clientWidth || window.innerWidth, canvas.clientHeight || window.innerHeight, false);
   callbacks.onReady?.();
-  const animationId = requestAnimationFrame(animate);
+  animationId = requestAnimationFrame(animate);
 
   return {
     setView,
@@ -546,6 +565,7 @@ export function createCity(canvas, callbacks = {}) {
       canvas.removeEventListener("pointerdown", onPointerDown);
       canvas.removeEventListener("pointerup", onPointerUp);
       canvas.removeEventListener("webglcontextlost", contextLost);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
       controls.dispose();
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("keyup", onKeyUp);
