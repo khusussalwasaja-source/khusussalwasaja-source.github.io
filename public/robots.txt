@@ -2,3 +2,5 @@ User-agent: *
 Allow: /
 Disallow: /admin/
 Disallow: /api/admin/
+
+Sitemap: https://khusussalwasaja-source.github.io/sitemap.xml
