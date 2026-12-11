@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#080b12" />
+    <meta name="description" content="Explore a living 3D city and discover the work, ideas, and projects of [Your Name]." />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="[Your Name] — Immersive Portfolio" />
+    <meta property="og:description" content="A portfolio built as an explorable city." />
+    <meta property="og:image" content="/social-preview.jpg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <title>[Your Name] — Immersive City Portfolio</title>
+  </head>
+  <body>
+    <div class="site-shell">
+      <header class="topbar">
+        <a class="brand" href="#home" aria-label="Go to homepage">
+          <span class="brand-mark">N</span>
+          <span id="brand-name">YOUR NAME<span class="brand-dot">.</span></span>
+        </a>
+        <nav class="main-nav" aria-label="Main navigation">
+          <a href="#about">About</a>
+          <a href="#projects">Projects</a>
+          <a href="#answers">Q&amp;A</a>
+        </nav>
+        <a class="nav-cta" href="#contact">Let's talk <span aria-hidden="true">↗</span></a>
+      </header>
+
+      <main>
+        <section class="hero" id="home" aria-labelledby="hero-title">
+          <div class="city-stage">
+            <div class="skyline-fallback" aria-hidden="true">
+              <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+            </div>
+            <canvas id="city-canvas" aria-label="Interactive 3D city. Drag to look around and use the controls to explore."></canvas>
+            <div class="city-vignette" aria-hidden="true"></div>
+          </div>
+
+          <div class="hero-content">
+            <p class="eyebrow"><span class="live-dot"></span> A PORTFOLIO YOU CAN EXPLORE</p>
+            <h1 id="hero-title">Ideas take shape.<br /><span>Worlds come alive.</span></h1>
+            <p class="hero-copy" id="hero-copy">A living digital space for work, experiments, and everything in between.</p>
+            <div class="hero-actions">
+              <a class="button button-primary" href="#projects">Explore my work <span aria-hidden="true">↗</span></a>
+              <a class="button button-quiet" href="#about">Get to know me</a>
+            </div>
+          </div>
+
+          <div class="city-controls" aria-label="City camera controls">
+            <span class="controls-hint"><span class="keycap">DRAG</span> look around <span class="keycap">PINCH</span> zoom</span>
+            <div class="view-buttons">
+              <button class="view-button is-active" type="button" data-view="street">Street</button>
+              <button class="view-button" type="button" data-view="aerial">Aerial</button>
+              <button class="view-button" type="button" data-view="reset" aria-label="Reset camera">↺</button>
+            </div>
+          </div>
+
+          <div class="city-status" id="city-status"><span class="status-dot"></span><span>INITIALIZING CITY</span></div>
+          <a class="scroll-cue" href="#about"><span></span> SCROLL TO EXPLORE</a>
+          <div class="city-tooltip" id="city-tooltip" role="status" aria-live="polite" hidden></div>
+        </section>
+
+        <section class="intro-section section-wrap" id="about">
+          <div class="section-kicker">01 / THE PERSON BEHIND THE CITY</div>
+          <div class="intro-grid">
+            <div>
+              <p class="section-overline">A LITTLE INTRODUCTION</p>
+              <h2 id="about-heading">Curiosity is the<br /><span>starting point.</span></h2>
+            </div>
+            <div class="intro-description">
+              <p id="about-copy">This space is yours to tell your story. Add a short introduction, what you care about, and the kind of problems you enjoy solving.</p>
+              <a class="text-link" href="#contact">Start a conversation <span>↗</span></a>
+            </div>
+          </div>
+          <div class="stat-strip">
+            <div><strong>01</strong><span>Curiosity first</span></div>
+            <div><strong>02</strong><span>Build with intent</span></div>
+            <div><strong>03</strong><span>Keep exploring</span></div>
+          </div>
+        </section>
+
+        <section class="projects-section section-wrap" id="projects">
+          <div class="section-heading">
+            <div>
+              <div class="section-kicker">02 / SELECTED WORK</div>
+              <p class="section-overline">BUILT, TESTED, LEARNED</p>
+              <h2>Made in the <span>real world.</span></h2>
+            </div>
+            <p class="section-aside">A few places to showcase your work.<br />Replace these sample cards with your projects.</p>
+          </div>
+          <div class="project-grid" id="project-grid"></div>
+        </section>
+
+        <section class="answers-section section-wrap" id="answers">
+          <div class="section-heading">
+            <div>
+              <div class="section-kicker">03 / COMMUNITY NOTES</div>
+              <p class="section-overline">ASK. ANSWER. SHARE.</p>
+              <h2>Questions from <span>visitors.</span></h2>
+            </div>
+            <p class="section-aside">Only questions with a published answer appear here.</p>
+          </div>
+          <div class="answer-list" id="answer-list">
+            <p class="empty-state">Published answers will appear here.</p>
+          </div>
+        </section>
+
+        <section class="contact-section section-wrap" id="contact">
+          <div class="contact-copy">
+            <div class="section-kicker">04 / LEAVE A NOTE</div>
+            <p class="section-overline">NO ACCOUNT NEEDED</p>
+            <h2>Have a question?<br /><span>Send it over.</span></h2>
+            <p>Your message goes to a private inbox. It is not public unless an answer is approved and published.</p>
+            <div class="privacy-note"><span class="privacy-icon">◇</span><span>Private by default · Unpublished messages expire after 7 days.</span></div>
+          </div>
+          <form class="question-form" id="question-form">
+            <label for="question">Your question</label>
+            <textarea id="question" name="question" minlength="10" maxlength="2000" placeholder="What would you like to ask?" required></textarea>
+            <div class="form-bottom">
+              <span class="form-hint">10–2,000 characters</span>
+              <button class="button button-primary" id="question-submit" type="submit" disabled>Send question <span aria-hidden="true">↗</span></button>
+            </div>
+            <div id="turnstile-container" class="turnstile-container"></div>
+            <p class="form-message" id="form-message" role="status" aria-live="polite">Anti-spam verification is being prepared.</p>
+          </form>
+        </section>
+      </main>
+
+      <footer class="footer">
+        <a class="brand" href="#home"><span class="brand-mark">N</span><span id="footer-name">YOUR NAME<span class="brand-dot">.</span></span></a>
+        <p>Designed as a place to explore.</p>
+        <span>© <span id="year"></span> · All rights reserved</span>
+      </footer>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

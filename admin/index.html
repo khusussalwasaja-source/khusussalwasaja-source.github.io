@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <meta name="theme-color" content="#080b12" />
+    <title>Private inbox · Portfolio admin</title>
+  </head>
+  <body>
+    <main class="admin-shell">
+      <header class="admin-header">
+        <a class="brand" href="/"><span class="brand-mark">N</span><span>PORTFOLIO<span class="brand-dot">.</span></span></a>
+        <span class="admin-label"><span class="live-dot"></span> PRIVATE ADMIN</span>
+        <a class="text-link" href="/">View website ↗</a>
+      </header>
+      <section class="admin-intro">
+        <p class="section-kicker">PRIVATE WORKSPACE</p>
+        <h1>Your <span>inbox.</span></h1>
+        <p>Messages are private until you choose to publish an answer. Unpublished inbox items are removed automatically after seven days.</p>
+      </section>
+      <section class="admin-panel">
+        <div class="admin-panel-head">
+          <div><p class="section-overline">INCOMING QUESTIONS</p><h2>Review &amp; reply</h2></div>
+          <button type="button" class="button button-quiet" id="refresh-inbox">↻ Refresh</button>
+        </div>
+        <div id="admin-message" class="admin-message" role="status" aria-live="polite">Loading your private inbox…</div>
+        <div id="inbox-list" class="inbox-list"></div>
+      </section>
+      <footer class="footer admin-footer"><span>Protected by Cloudflare Access</span><span>Private data is served only by authenticated API routes.</span></footer>
+    </main>
+    <script type="module" src="/src/admin.js"></script>
+  </body>
+</html>
