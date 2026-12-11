@@ -368,6 +368,52 @@ export function createCity(canvas, callbacks = {}) {
     };
   }
 
+  function move(direction, distance = 2.1) {
+    const forward = camera.getWorldDirection(new THREE.Vector3());
+    forward.y = 0;
+    if (forward.lengthSq() < 0.001) forward.set(0, 0, -1);
+    forward.normalize();
+    const right = new THREE.Vector3().crossVectors(forward, new THREE.Vector3(0, 1, 0)).normalize();
+    const offset = new THREE.Vector3();
+    if (direction === "forward") offset.copy(forward);
+    else if (direction === "back") offset.copy(forward).negate();
+    else if (direction === "left") offset.copy(right).negate();
+    else if (direction === "right") offset.copy(right);
+    else if (direction === "rise") offset.set(0, 1, 0);
+    else if (direction === "descend") offset.set(0, -1, 0);
+    else return;
+    offset.multiplyScalar(distance);
+    camera.position.add(offset);
+    controls.target.add(offset);
+    camera.position.y = clamp(camera.position.y, 2.2, 160);
+    controls.target.y = clamp(controls.target.y, 0, 125);
+  }
+
+  const pressedKeys = new Set();
+  const keyDirections = new Map([
+    ["w", "forward"], ["arrowup", "forward"],
+    ["s", "back"], ["arrowdown", "back"],
+    ["a", "left"], ["arrowleft", "left"],
+    ["d", "right"], ["arrowright", "right"],
+    ["r", "rise"], ["f", "descend"]
+  ]);
+  const onKeyDown = (event) => {
+    const direction = keyDirections.get(event.key.toLowerCase());
+    if (!direction) return;
+    const active = document.activeElement;
+    if (active && (["INPUT", "TEXTAREA", "SELECT", "BUTTON"].includes(active.tagName) || active.isContentEditable)) return;
+    pressedKeys.add(direction);
+    event.preventDefault();
+  };
+  const onKeyUp = (event) => {
+    const direction = keyDirections.get(event.key.toLowerCase());
+    if (direction) pressedKeys.delete(direction);
+  };
+  const onWindowBlur = () => pressedKeys.clear();
+  window.addEventListener("keydown", onKeyDown);
+  window.addEventListener("keyup", onKeyUp);
+  window.addEventListener("blur", onWindowBlur);
+
   let lastFrame = performance.now();
   let sampleTime = 0;
   let sampleFrames = 0;
@@ -416,6 +462,27 @@ export function createCity(canvas, callbacks = {}) {
       pedestrian.rotation.y = Math.sin(elapsed * 2 + data.offset) * 0.08;
     }
 
+    if (pressedKeys.size) {
+      const forward = camera.getWorldDirection(new THREE.Vector3());
+      forward.y = 0;
+      if (forward.lengthSq() < 0.001) forward.set(0, 0, -1);
+      forward.normalize();
+      const right = new THREE.Vector3().crossVectors(forward, new THREE.Vector3(0, 1, 0)).normalize();
+      const direction = new THREE.Vector3();
+      if (pressedKeys.has("forward")) direction.add(forward);
+      if (pressedKeys.has("back")) direction.sub(forward);
+      if (pressedKeys.has("right")) direction.add(right);
+      if (pressedKeys.has("left")) direction.sub(right);
+      if (pressedKeys.has("rise")) direction.y += 1;
+      if (pressedKeys.has("descend")) direction.y -= 1;
+      if (direction.lengthSq() > 0) {
+        direction.normalize().multiplyScalar(delta * 15);
+        camera.position.add(direction);
+        controls.target.add(direction);
+        camera.position.y = clamp(camera.position.y, 2.2, 160);
+        controls.target.y = clamp(controls.target.y, 0, 125);
+      }
+    }
     controls.update();
     renderer.render(scene, camera);
 
@@ -449,6 +516,7 @@ export function createCity(canvas, callbacks = {}) {
 
   return {
     setView,
+    move,
     dispose() {
       disposed = true;
       cancelAnimationFrame(animationId);
@@ -457,6 +525,9 @@ export function createCity(canvas, callbacks = {}) {
       canvas.removeEventListener("pointerup", onPointerUp);
       canvas.removeEventListener("webglcontextlost", contextLost);
       controls.dispose();
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("keyup", onKeyUp);
+      window.removeEventListener("blur", onWindowBlur);
       scene.traverse((object) => {
         object.geometry?.dispose?.();
         if (Array.isArray(object.material)) object.material.forEach((material) => material.dispose?.());
