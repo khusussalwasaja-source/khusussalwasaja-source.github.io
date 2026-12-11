@@ -1,0 +1,461 @@
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+
+function randomGenerator(seed = 1487) {
+  let state = seed >>> 0;
+  return () => {
+    state = (state * 1664525 + 1013904223) >>> 0;
+    return state / 4294967296;
+  };
+}
+
+function makeBox(geometry, material, parent, position, scale, options = {}) {
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.position.set(...position);
+  mesh.scale.set(...scale);
+  mesh.castShadow = false;
+  mesh.receiveShadow = false;
+  if (options.rotationY) mesh.rotation.y = options.rotationY;
+  if (options.name) mesh.name = options.name;
+  parent.add(mesh);
+  return mesh;
+}
+
+function createVehicle(scene, random, index) {
+  const group = new THREE.Group();
+  const bus = index % 9 === 0;
+  const length = bus ? 7.2 : 3.8 + random() * 0.8;
+  const width = bus ? 2.15 : 1.85;
+  const bodyMaterial = new THREE.MeshStandardMaterial({
+    color: [0xe5e9ed, 0x526d8a, 0xc9a46a, 0x29394d, 0x9cabb8][index % 5],
+    metalness: 0.48,
+    roughness: 0.34
+  });
+  const glassMaterial = new THREE.MeshPhysicalMaterial({
+    color: 0x162a3c, metalness: 0.42, roughness: 0.18, clearcoat: 0.7
+  });
+  const darkMaterial = new THREE.MeshStandardMaterial({ color: 0x10151b, roughness: 0.8 });
+  makeBox(new THREE.BoxGeometry(1, 1, 1), bodyMaterial, group, [0, 0.72, 0], [length, 0.82, width]);
+  makeBox(new THREE.BoxGeometry(1, 1, 1), glassMaterial, group, [-0.2, 1.25, 0], [length * 0.46, 0.48, width * 0.88]);
+  const wheelGeo = new THREE.CylinderGeometry(0.32, 0.32, 0.18, 10);
+  for (const x of [-length * 0.31, length * 0.31]) {
+    for (const z of [-width * 0.49, width * 0.49]) {
+      const wheel = new THREE.Mesh(wheelGeo, darkMaterial);
+      wheel.rotation.x = Math.PI / 2;
+      wheel.position.set(x, 0.36, z);
+      group.add(wheel);
+    }
+  }
+  const lampMaterial = new THREE.MeshBasicMaterial({ color: 0xffdba2 });
+  for (const z of [-0.55, 0.55]) {
+    makeBox(new THREE.BoxGeometry(0.12, 0.12, 0.12), lampMaterial, group, [length * 0.5, 0.8, z], [1, 1, 1]);
+  }
+  group.userData = {
+    axis: index % 2 === 0 ? "x" : "z",
+    lane: (index % 4 < 2 ? -1 : 1) * 3.4,
+    direction: index % 4 < 2 ? 1 : -1,
+    speed: (bus ? 8 : 12) + random() * 8,
+    bound: 188,
+    offset: -188 + random() * 376,
+    laneIndex: index
+  };
+  group.position.y = 0;
+  scene.add(group);
+  return group;
+}
+
+function createPedestrian(scene, random, index) {
+  const group = new THREE.Group();
+  const coat = new THREE.MeshStandardMaterial({
+    color: [0x65768a, 0xc28b63, 0x71877d, 0x4a5267, 0xc5c8c9][index % 5],
+    roughness: 0.86
+  });
+  const skin = new THREE.MeshStandardMaterial({ color: 0xb98567, roughness: 0.9 });
+  const legs = new THREE.MeshStandardMaterial({ color: 0x222a36, roughness: 0.9 });
+  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.22, 0.55, 3, 6), coat);
+  torso.position.y = 1.0;
+  group.add(torso);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.17, 8, 7), skin);
+  head.position.y = 1.47;
+  group.add(head);
+  const legGeo = new THREE.CylinderGeometry(0.07, 0.08, 0.55, 6);
+  for (const side of [-1, 1]) {
+    const leg = new THREE.Mesh(legGeo, legs);
+    leg.position.set(side * 0.12, 0.38, 0);
+    group.add(leg);
+  }
+  const lane = (index % 4 < 2 ? -1 : 1) * 10;
+  const axis = index % 2 === 0 ? "x" : "z";
+  group.userData = { axis, lane, offset: random() * 360 - 180, direction: index % 3 === 0 ? -1 : 1, speed: 0.65 + random() * 0.55 };
+  group.position.set(axis === "x" ? group.userData.offset : lane, 0, axis === "z" ? group.userData.offset : lane);
+  scene.add(group);
+  return group;
+}
+
+function addStreetFurniture(scene, shared) {
+  const { poleMaterial, lampMaterial } = shared;
+  for (let lane = -180; lane <= 180; lane += 30) {
+    for (const side of [-1, 1]) {
+      const x = lane;
+      const z = side * 8.8;
+      const pole = makeBox(new THREE.BoxGeometry(0.16, 6, 0.16), poleMaterial, scene, [x, 3, z], [1, 1, 1]);
+      const arm = makeBox(new THREE.BoxGeometry(1.2, 0.13, 0.13), poleMaterial, scene, [x + 0.48, 5.7, z], [1, 1, 1]);
+      const lamp = makeBox(new THREE.BoxGeometry(0.42, 0.16, 0.3), lampMaterial, scene, [x + 0.95, 5.62, z], [1, 1, 1]);
+      pole.userData.static = true;
+      arm.userData.static = true;
+      lamp.userData.static = true;
+    }
+  }
+}
+
+function createBuildingDistrict(scene, random) {
+  const buildingMaterial = new THREE.MeshStandardMaterial({ color: 0x596879, metalness: 0.25, roughness: 0.62 });
+  const windowGeometry = new THREE.BoxGeometry(1, 1, 1);
+  const windowMaterial = new THREE.MeshStandardMaterial({
+    color: 0x8bb9d4,
+    emissive: 0x29465d,
+    emissiveIntensity: 0.48,
+    metalness: 0.35,
+    roughness: 0.26
+  });
+  const windowInstances = new THREE.InstancedMesh(windowGeometry, windowMaterial, 24000);
+  windowInstances.instanceMatrix.setUsage(THREE.StaticDrawUsage);
+  const dummy = new THREE.Object3D();
+  let windowCount = 0;
+  const buildingMeshes = [];
+  const landmarks = [
+    { title: "The Studio", description: "A space for selected creative work and experiments.", x: -18, z: -18 },
+    { title: "The Archive", description: "A place for notes, ideas, and things worth keeping.", x: 22, z: -18 },
+    { title: "The Exchange", description: "A starting point for questions and conversations.", x: -18, z: 24 }
+  ];
+
+  for (let gx = -4; gx <= 4; gx++) {
+    for (let gz = -4; gz <= 4; gz++) {
+      const centerX = gx * 42 + (random() - 0.5) * 4;
+      const centerZ = gz * 42 + (random() - 0.5) * 4;
+      const buildingTotal = 2 + Math.floor(random() * 3);
+      for (let b = 0; b < buildingTotal; b++) {
+        const width = 7 + random() * 8;
+        const depth = 7 + random() * 8;
+        const height = 10 + Math.pow(random(), 0.62) * 42;
+        const bx = centerX + (random() - 0.5) * 18;
+        const bz = centerZ + (random() - 0.5) * 18;
+        const palette = [0x657383, 0x7d8c99, 0x495b6d, 0x9b9b96, 0x4e6877, 0x858b8d];
+        buildingMaterial.color.setHex(palette[Math.floor(random() * palette.length)]);
+        const building = new THREE.Mesh(new THREE.BoxGeometry(width, height, depth), buildingMaterial.clone());
+        building.position.set(bx, height / 2, bz);
+        building.userData.landmark = landmarks.find((point) => Math.hypot(point.x - bx, point.z - bz) < 12) || {
+          title: "City district",
+          description: "An interactive building in the portfolio city."
+        };
+        building.userData.isBuilding = true;
+        scene.add(building);
+        buildingMeshes.push(building);
+
+        // Thin roof edge and rooftop utility blocks add depth without heavy asset costs.
+        const roofMaterial = new THREE.MeshStandardMaterial({ color: 0x374552, metalness: 0.42, roughness: 0.56 });
+        const roof = new THREE.Mesh(new THREE.BoxGeometry(width + 0.18, 0.22, depth + 0.18), roofMaterial);
+        roof.position.set(bx, height + 0.11, bz);
+        scene.add(roof);
+        if (random() > 0.38) {
+          const utility = new THREE.Mesh(new THREE.BoxGeometry(width * 0.34, 1.1 + random() * 1.5, depth * 0.3), roofMaterial);
+          utility.position.set(bx + width * 0.12, height + 0.7, bz - depth * 0.1);
+          scene.add(utility);
+        }
+
+        const columnsX = clamp(Math.floor(width / 2.25), 2, 6);
+        const columnsZ = clamp(Math.floor(depth / 2.25), 2, 6);
+        const floors = clamp(Math.floor(height / 2.9), 3, 17);
+        const sideOffsets = [
+          { x: 0, z: depth / 2 + 0.035, rotation: 0, columns: columnsX },
+          { x: 0, z: -depth / 2 - 0.035, rotation: Math.PI, columns: columnsX },
+          { x: width / 2 + 0.035, z: 0, rotation: Math.PI / 2, columns: columnsZ },
+          { x: -width / 2 - 0.035, z: 0, rotation: -Math.PI / 2, columns: columnsZ }
+        ];
+        for (const side of sideOffsets) {
+          for (let floor = 1; floor <= floors; floor++) {
+            for (let col = 0; col < side.columns; col++) {
+              if (windowCount >= 24000 || random() < 0.13) continue;
+              const along = (col - (side.columns - 1) / 2) * (side.columns > 4 ? 2 : 2.3);
+              dummy.position.set(
+                bx + side.x + (Math.abs(side.x) > 0 ? 0 : along),
+                floor * 2.65,
+                bz + side.z + (Math.abs(side.z) > 0 ? 0 : along)
+              );
+              dummy.rotation.set(0, side.rotation, 0);
+              dummy.scale.set(1.05, 1.35, 0.09);
+              dummy.updateMatrix();
+              windowInstances.setMatrixAt(windowCount++, dummy.matrix);
+            }
+          }
+        }
+      }
+    }
+  }
+  windowInstances.count = windowCount;
+  scene.add(windowInstances);
+  return buildingMeshes;
+}
+
+function createRoadNetwork(scene) {
+  const asphalt = new THREE.MeshStandardMaterial({ color: 0x202832, roughness: 0.94, metalness: 0.04 });
+  const sidewalk = new THREE.MeshStandardMaterial({ color: 0x77818a, roughness: 0.9 });
+  const lanePaint = new THREE.MeshBasicMaterial({ color: 0xc6c4b7 });
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(460, 460), new THREE.MeshStandardMaterial({
+    color: 0x202c2d, roughness: 1
+  }));
+  ground.rotation.x = -Math.PI / 2;
+  ground.position.y = -0.18;
+  scene.add(ground);
+
+  for (let lane = -210; lane <= 210; lane += 42) {
+    const roadX = new THREE.Mesh(new THREE.PlaneGeometry(460, 13), asphalt);
+    roadX.rotation.x = -Math.PI / 2;
+    roadX.position.set(0, -0.08, lane);
+    scene.add(roadX);
+    const roadZ = new THREE.Mesh(new THREE.PlaneGeometry(13, 460), asphalt);
+    roadZ.rotation.x = -Math.PI / 2;
+    roadZ.position.set(lane, -0.075, 0);
+    scene.add(roadZ);
+
+    for (const side of [-1, 1]) {
+      const pavementX = new THREE.Mesh(new THREE.PlaneGeometry(460, 2.2), sidewalk);
+      pavementX.rotation.x = -Math.PI / 2;
+      pavementX.position.set(0, -0.01, lane + side * 7.75);
+      scene.add(pavementX);
+      const pavementZ = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 460), sidewalk);
+      pavementZ.rotation.x = -Math.PI / 2;
+      pavementZ.position.set(lane + side * 7.75, -0.005, 0);
+      scene.add(pavementZ);
+    }
+
+    for (let dash = -220; dash <= 220; dash += 12) {
+      const markX = new THREE.Mesh(new THREE.PlaneGeometry(4.8, 0.12), lanePaint);
+      markX.rotation.x = -Math.PI / 2;
+      markX.position.set(dash, -0.035, lane);
+      scene.add(markX);
+      const markZ = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 4.8), lanePaint);
+      markZ.rotation.x = -Math.PI / 2;
+      markZ.position.set(lane, -0.03, dash);
+      scene.add(markZ);
+    }
+  }
+}
+
+export function createCity(canvas, callbacks = {}) {
+  const hasWebGL = (() => {
+    try {
+      const test = document.createElement("canvas");
+      return Boolean(window.WebGLRenderingContext && (test.getContext("webgl2") || test.getContext("webgl")));
+    } catch {
+      return false;
+    }
+  })();
+
+  if (!hasWebGL) {
+    canvas.hidden = true;
+    callbacks.onFallback?.();
+    return { setView() {}, dispose() {} };
+  }
+
+  const random = randomGenerator();
+  const lowPower = (navigator.deviceMemory && navigator.deviceMemory <= 4)
+    || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4);
+  const basePixelRatio = Math.min(window.devicePixelRatio || 1, lowPower ? 1.1 : 1.55);
+  let currentPixelRatio = basePixelRatio;
+  let disposed = false;
+
+  const renderer = new THREE.WebGLRenderer({
+    canvas,
+    antialias: !lowPower,
+    alpha: false,
+    powerPreference: "high-performance"
+  });
+  renderer.setPixelRatio(currentPixelRatio);
+  renderer.setSize(canvas.clientWidth || window.innerWidth, canvas.clientHeight || window.innerHeight, false);
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.12;
+  renderer.shadowMap.enabled = false;
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x111a24);
+  scene.fog = new THREE.FogExp2(0x111a24, 0.0029);
+  const camera = new THREE.PerspectiveCamera(54, 1, 0.1, 700);
+  camera.position.set(0, 8, 24);
+  const controls = new OrbitControls(camera, renderer.domElement);
+  controls.target.set(0, 4, 0);
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.065;
+  controls.minDistance = 8;
+  controls.maxDistance = 205;
+  controls.maxPolarAngle = Math.PI * 0.485;
+  controls.minPolarAngle = 0.08;
+  controls.rotateSpeed = 0.52;
+  controls.zoomSpeed = 0.8;
+  controls.panSpeed = 0.6;
+  controls.screenSpacePanning = false;
+
+  scene.add(new THREE.HemisphereLight(0xb9d7ec, 0x27302b, 1.65));
+  const sun = new THREE.DirectionalLight(0xffd7ad, 2.1);
+  sun.position.set(-60, 95, 45);
+  scene.add(sun);
+  const fill = new THREE.DirectionalLight(0x77a8d6, 0.55);
+  fill.position.set(55, 45, -75);
+  scene.add(fill);
+
+  const shared = {
+    poleMaterial: new THREE.MeshStandardMaterial({ color: 0x26323b, metalness: 0.55, roughness: 0.48 }),
+    lampMaterial: new THREE.MeshStandardMaterial({ color: 0xffdfb1, emissive: 0xffb969, emissiveIntensity: 1.7 })
+  };
+  createRoadNetwork(scene);
+  const buildings = createBuildingDistrict(scene, random);
+  addStreetFurniture(scene, shared);
+
+  const vehicleCount = lowPower ? 12 : 24;
+  const pedestrianCount = lowPower ? 10 : 22;
+  const vehicles = Array.from({ length: vehicleCount }, (_, index) => createVehicle(scene, random, index));
+  const pedestrians = Array.from({ length: pedestrianCount }, (_, index) => createPedestrian(scene, random, index));
+
+  const raycaster = new THREE.Raycaster();
+  const pointer = new THREE.Vector2();
+  let pointerStart = null;
+  const onPointerDown = (event) => { pointerStart = { x: event.clientX, y: event.clientY }; };
+  const onPointerUp = (event) => {
+    if (!pointerStart || Math.hypot(event.clientX - pointerStart.x, event.clientY - pointerStart.y) > 6) return;
+    const rect = canvas.getBoundingClientRect();
+    pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+    pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+    raycaster.setFromCamera(pointer, camera);
+    const hit = raycaster.intersectObjects(buildings, false)[0];
+    if (hit?.object?.userData?.landmark) callbacks.onLandmark?.(hit.object.userData.landmark);
+    pointerStart = null;
+  };
+  canvas.addEventListener("pointerdown", onPointerDown);
+  canvas.addEventListener("pointerup", onPointerUp);
+
+  const resizeObserver = new ResizeObserver(() => {
+    const width = Math.max(1, canvas.clientWidth);
+    const height = Math.max(1, canvas.clientHeight);
+    camera.aspect = width / height;
+    camera.updateProjectionMatrix();
+    renderer.setSize(width, height, false);
+  });
+  resizeObserver.observe(canvas);
+
+  let transition = null;
+  const viewPresets = {
+    street: { position: new THREE.Vector3(0, 7, 25), target: new THREE.Vector3(0, 4, 0) },
+    aerial: { position: new THREE.Vector3(0, 112, 74), target: new THREE.Vector3(0, 0, 0) },
+    reset: { position: new THREE.Vector3(0, 8, 25), target: new THREE.Vector3(0, 4, 0) }
+  };
+
+  function setView(name) {
+    const preset = viewPresets[name];
+    if (!preset) return;
+    transition = {
+      position: preset.position.clone(),
+      target: preset.target.clone(),
+      progress: 0
+    };
+  }
+
+  let lastFrame = performance.now();
+  let sampleTime = 0;
+  let sampleFrames = 0;
+  let elapsed = 0;
+
+  function animate(now) {
+    if (disposed) return;
+    const delta = Math.min((now - lastFrame) / 1000, 0.05);
+    lastFrame = now;
+    elapsed += delta;
+    sampleTime += delta;
+    sampleFrames++;
+
+    if (transition) {
+      transition.progress = Math.min(1, transition.progress + delta * 1.45);
+      const t = 1 - Math.pow(1 - transition.progress, 3);
+      camera.position.lerpVectors(camera.position.clone(), transition.position, t);
+      controls.target.lerp(transition.target, 0.1 + t * 0.12);
+      if (transition.progress >= 1) {
+        camera.position.copy(transition.position);
+        controls.target.copy(transition.target);
+        transition = null;
+      }
+    }
+
+    for (const vehicle of vehicles) {
+      const data = vehicle.userData;
+      data.offset += data.speed * data.direction * delta;
+      if (data.offset > data.bound) data.offset = -data.bound;
+      if (data.offset < -data.bound) data.offset = data.bound;
+      if (data.axis === "x") {
+        vehicle.position.set(data.offset, 0, data.lane);
+        vehicle.rotation.y = data.direction > 0 ? 0 : Math.PI;
+      } else {
+        vehicle.position.set(data.lane, 0, data.offset);
+        vehicle.rotation.y = data.direction > 0 ? Math.PI / 2 : -Math.PI / 2;
+      }
+    }
+    for (const pedestrian of pedestrians) {
+      const data = pedestrian.userData;
+      data.offset += data.speed * data.direction * delta;
+      if (data.offset > 188) data.offset = -188;
+      if (data.offset < -188) data.offset = 188;
+      if (data.axis === "x") pedestrian.position.set(data.offset, 0, data.lane);
+      else pedestrian.position.set(data.lane, 0, data.offset);
+      pedestrian.rotation.y = Math.sin(elapsed * 2 + data.offset) * 0.08;
+    }
+
+    controls.update();
+    renderer.render(scene, camera);
+
+    if (sampleTime >= 5) {
+      const average = sampleTime / Math.max(sampleFrames, 1);
+      const desired = average > 0.035
+        ? Math.max(0.78, currentPixelRatio - 0.15)
+        : average < 0.021
+          ? Math.min(basePixelRatio, currentPixelRatio + 0.05)
+          : currentPixelRatio;
+      if (Math.abs(desired - currentPixelRatio) > 0.02) {
+        currentPixelRatio = desired;
+        renderer.setPixelRatio(currentPixelRatio);
+        renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
+      }
+      sampleTime = 0;
+      sampleFrames = 0;
+    }
+    requestAnimationFrame(animate);
+  }
+
+  const contextLost = (event) => {
+    event.preventDefault();
+    callbacks.onFallback?.();
+  };
+  canvas.addEventListener("webglcontextlost", contextLost, false);
+  renderer.setSize(canvas.clientWidth || window.innerWidth, canvas.clientHeight || window.innerHeight, false);
+  callbacks.onReady?.();
+  const animationId = requestAnimationFrame(animate);
+
+  return {
+    setView,
+    dispose() {
+      disposed = true;
+      cancelAnimationFrame(animationId);
+      resizeObserver.disconnect();
+      canvas.removeEventListener("pointerdown", onPointerDown);
+      canvas.removeEventListener("pointerup", onPointerUp);
+      canvas.removeEventListener("webglcontextlost", contextLost);
+      controls.dispose();
+      scene.traverse((object) => {
+        object.geometry?.dispose?.();
+        if (Array.isArray(object.material)) object.material.forEach((material) => material.dispose?.());
+        else object.material?.dispose?.();
+      });
+      renderer.dispose();
+    }
+  };
+}
