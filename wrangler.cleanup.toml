@@ -1,0 +1,11 @@
+name = "immersive-city-inbox-cleanup"
+main = "workers/cleanup.js"
+compatibility_date = "2026-12-11"
+
+[triggers]
+crons = ["17 * * * *"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "immersive-city-db"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
