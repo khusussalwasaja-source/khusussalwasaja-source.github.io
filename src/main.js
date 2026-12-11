@@ -2,6 +2,8 @@ import "./styles.css";
 import { portfolio } from "./data/portfolio.js";
 
 const byId = (id) => document.getElementById(id);
+const isGitHubPagesPreview = import.meta.env.VITE_SITE_MODE === "github-pages";
+const TURNSTILE_TEST_SITE_KEY = "1x00000000000000000000AA";
 
 function renderPortfolio() {
   document.title = portfolio.name === "YOUR NAME"
@@ -11,7 +13,7 @@ function renderPortfolio() {
   byId("footer-name").innerHTML = `${escapeHtml(portfolio.name)}<span class="brand-dot">.</span>`;
   byId("hero-copy").textContent = portfolio.heroCopy;
   const aboutHeading = byId("about-heading");
-  const headingWords = String(portfolio.aboutHeading).trim().split(/\\s+/);
+  const headingWords = String(portfolio.aboutHeading).trim().split(/\s+/);
   const accentWords = headingWords.splice(Math.max(1, headingWords.length - 2));
   aboutHeading.replaceChildren(document.createTextNode(headingWords.join(" ")));
   aboutHeading.append(document.createElement("br"));
@@ -53,11 +55,21 @@ function escapeHtml(value) {
 
 async function loadAnswers() {
   const container = byId("answer-list");
+  if (isGitHubPagesPreview) {
+    const empty = document.createElement("p");
+    empty.className = "empty-state preview-note";
+    empty.textContent = "Q&A preview: the public feed becomes live after the site is connected to Cloudflare Pages and D1.";
+    container.replaceChildren(empty);
+    return;
+  }
   try {
-    const response = await fetch("/api/answers", { headers: { Accept: "application/json" } });
+    const response = await fetch("/api/answers", {
+      headers: { Accept: "application/json" },
+      signal: AbortSignal.timeout(10000)
+    });
     if (!response.ok) throw new Error("Unable to load answers");
     const data = await response.json();
-    const answers = Array.isArray(data.answers) ? data.answers : [];
+    const answers = Array.isArray(data.answers) ? data.answers.slice(0, 25) : [];
     container.replaceChildren();
     if (!answers.length) {
       const empty = document.createElement("p");
@@ -79,13 +91,19 @@ async function loadAnswers() {
       answer.textContent = entry.answer;
       const date = document.createElement("span");
       date.className = "answer-date";
-      date.textContent = entry.publishedAt ? new Date(entry.publishedAt.replace(" ", "T") + "Z").toLocaleDateString() : "Published";
+      const publishedAt = entry.publishedAt ? new Date(entry.publishedAt.replace(" ", "T") + "Z") : null;
+      date.textContent = publishedAt && !Number.isNaN(publishedAt.valueOf())
+        ? publishedAt.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" })
+        : "Published";
       content.append(question, answer, date);
       item.append(number, content);
       container.append(item);
     });
   } catch {
-    container.innerHTML = '<p class="empty-state">The public answers are temporarily unavailable.</p>';
+    const error = document.createElement("p");
+    error.className = "empty-state";
+    error.textContent = "The public answers are temporarily unavailable. Please try again later.";
+    container.replaceChildren(error);
   }
 }
 
@@ -94,9 +112,12 @@ function setupQuestionForm() {
   const form = byId("question-form");
   const submit = byId("question-submit");
   const message = byId("form-message");
-  const siteKey = import.meta.env.VITE_TURNSTILE_SITE_KEY;
+  const siteKey = import.meta.env.VITE_TURNSTILE_SITE_KEY || (isGitHubPagesPreview ? TURNSTILE_TEST_SITE_KEY : "");
+  submit.disabled = true;
 
-  if (!siteKey) {
+  if (isGitHubPagesPreview) {
+    message.textContent = "GitHub Pages preview: the Turnstile test widget is active. Sending is disabled here; private submissions are enabled on Cloudflare.";
+  } else if (!siteKey) {
     message.textContent = "The site owner needs to configure the public Turnstile site key before questions can be submitted.";
     return;
   }
@@ -113,15 +134,23 @@ function setupQuestionForm() {
     window.turnstile.render("#turnstile-container", {
       sitekey: siteKey,
       theme: "dark",
+      "refresh-expired": "auto",
       callback(token) {
         turnstileToken = token;
-        submit.disabled = false;
-        message.textContent = "Verification complete. Your question is ready to send.";
+        if (isGitHubPagesPreview) {
+          submit.disabled = true;
+          message.textContent = "Turnstile test passed. GitHub Pages has no private API, so question sending stays disabled until Cloudflare deployment.";
+        } else {
+          submit.disabled = false;
+          message.textContent = "Verification complete. Your question is ready to send.";
+        }
       },
       "expired-callback"() {
         turnstileToken = "";
         submit.disabled = true;
-        message.textContent = "Verification expired. Please verify again.";
+        message.textContent = isGitHubPagesPreview
+          ? "The Turnstile test token expired. Verify again to test the widget."
+          : "Verification expired. Please verify again.";
       },
       "error-callback"() {
         turnstileToken = "";
@@ -135,25 +164,35 @@ function setupQuestionForm() {
 
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
+    if (isGitHubPagesPreview) {
+      message.textContent = "Preview only: private message submission is intentionally unavailable on GitHub Pages.";
+      return;
+    }
     const question = byId("question").value.trim();
-    if (question.length < 10 || question.length > 2000 || !turnstileToken) return;
+    if (question.length < 10 || question.length > 2000 || !turnstileToken) {
+      message.textContent = "Enter a question between 10 and 2,000 characters and complete Turnstile.";
+      return;
+    }
     submit.disabled = true;
     message.textContent = "Sending your question…";
     try {
       const response = await fetch("/api/questions", {
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify({ question, turnstileToken })
+        body: JSON.stringify({ question, turnstileToken }),
+        signal: AbortSignal.timeout(12000)
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error || "Your question could not be sent.");
       form.reset();
-      if (window.turnstile) window.turnstile.reset();
+      window.turnstile?.reset();
       turnstileToken = "";
       message.textContent = "Your question has been sent privately. Thank you!";
     } catch (error) {
-      message.textContent = error.message || "Something went wrong. Please try again.";
-      if (window.turnstile) window.turnstile.reset();
+      message.textContent = error.name === "TimeoutError"
+        ? "The request timed out. Please try again."
+        : (error.message || "Something went wrong. Please try again.");
+      window.turnstile?.reset();
       turnstileToken = "";
     } finally {
       submit.disabled = true;
