@@ -194,6 +194,30 @@ function setupCity() {
           city?.setView(button.dataset.view);
         });
       });
+      const activeMoveTimers = new Map();
+      document.querySelectorAll("[data-move]").forEach((button) => {
+        const direction = button.dataset.move;
+        const stopMoving = () => {
+          const timer = activeMoveTimers.get(button);
+          if (timer) window.clearInterval(timer);
+          activeMoveTimers.delete(button);
+        };
+        button.addEventListener("pointerdown", (event) => {
+          event.preventDefault();
+          stopMoving();
+          city?.move(direction);
+          const timer = window.setInterval(() => city?.move(direction), 110);
+          activeMoveTimers.set(button, timer);
+          button.setPointerCapture?.(event.pointerId);
+        });
+        ["pointerup", "pointercancel", "lostpointercapture", "pointerleave"].forEach((eventName) => {
+          button.addEventListener(eventName, stopMoving);
+        });
+      });
+      window.addEventListener("pagehide", () => {
+        activeMoveTimers.forEach((timer) => window.clearInterval(timer));
+        activeMoveTimers.clear();
+      }, { once: true });
     } catch (error) {
       console.error("3D city initialization failed:", error);
       canvas.hidden = true;
