@@ -214,3 +214,27 @@ h2 { margin: 15px 0 0; font: 750 clamp(36px, 4.5vw, 60px)/1.1 var(--font-display
 .walk-pad button:active { color: #0a1017; background: var(--cyan); }
 .walk-pad-height button { width: 51px; font-size: 14px; }
 @media (max-width: 760px) { .walk-pad { display: grid; } }
+
+/* Accessibility and preview-state polish */
+.skip-link {
+  position: fixed;
+  z-index: 100;
+  top: 12px;
+  left: 12px;
+  padding: 11px 15px;
+  border-radius: 9px;
+  color: #071018;
+  background: var(--cyan);
+  transform: translateY(-160%);
+  transition: transform .18s ease;
+}
+.skip-link:focus { transform: translateY(0); }
+:focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; }
+.preview-note {
+  padding: 18px 20px;
+  border: 1px solid rgba(131,214,230,.2);
+  border-radius: 12px;
+  background: rgba(131,214,230,.055);
+}
+.walk-pad button:focus-visible,
+.view-button:focus-visible { outline-offset: 2px; }
