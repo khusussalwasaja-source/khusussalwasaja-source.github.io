@@ -120,29 +120,32 @@ function createBuildingDistrict(scene, random, lowPower = false) {
     metalness: 0.35,
     roughness: 0.26
   });
-  const maxWindows = lowPower ? 8500 : 20000;
+  const maxWindows = lowPower ? 5500 : 15000;
   const windowInstances = new THREE.InstancedMesh(windowGeometry, windowMaterial, maxWindows);
   windowInstances.instanceMatrix.setUsage(THREE.StaticDrawUsage);
   const dummy = new THREE.Object3D();
   let windowCount = 0;
   const buildingMeshes = [];
   const landmarks = [
-    { title: "The Studio", description: "A space for selected creative work and experiments.", x: -18, z: -18 },
-    { title: "The Archive", description: "A place for notes, ideas, and things worth keeping.", x: 22, z: -18 },
-    { title: "The Exchange", description: "A starting point for questions and conversations.", x: -18, z: 24 }
+    { title: "The Studio", description: "A space for selected creative work and experiments.", x: 21, z: 21 },
+    { title: "The Archive", description: "A place for notes, ideas, and things worth keeping.", x: -21, z: 21 },
+    { title: "The Exchange", description: "A starting point for questions and conversations.", x: 21, z: -21 }
   ];
 
-  for (let gx = -4; gx <= 4; gx++) {
-    for (let gz = -4; gz <= 4; gz++) {
-      const centerX = gx * 42 + (random() - 0.5) * 4;
-      const centerZ = gz * 42 + (random() - 0.5) * 4;
+  const districtMin = lowPower ? -4 : -5;
+  const districtMax = lowPower ? 3 : 4;
+  for (let gx = districtMin; gx <= districtMax; gx++) {
+    for (let gz = districtMin; gz <= districtMax; gz++) {
+      // Buildings sit in the middle of each block, not on top of the roads.
+      const centerX = gx * 42 + 21 + (random() - 0.5) * 2;
+      const centerZ = gz * 42 + 21 + (random() - 0.5) * 2;
       const buildingTotal = lowPower ? 1 + Math.floor(random() * 2) : 2 + Math.floor(random() * 3);
       for (let b = 0; b < buildingTotal; b++) {
         const width = 7 + random() * 8;
         const depth = 7 + random() * 8;
         const height = 10 + Math.pow(random(), 0.62) * 42;
-        const bx = centerX + (random() - 0.5) * 18;
-        const bz = centerZ + (random() - 0.5) * 18;
+        const bx = centerX + (random() - 0.5) * 12;
+        const bz = centerZ + (random() - 0.5) * 12;
         const palette = [0x657383, 0x7d8c99, 0x495b6d, 0x9b9b96, 0x4e6877, 0x858b8d];
         buildingMaterial.color.setHex(palette[Math.floor(random() * palette.length)]);
         const building = new THREE.Mesh(new THREE.BoxGeometry(width, height, depth), buildingMaterial.clone());
@@ -168,7 +171,7 @@ function createBuildingDistrict(scene, random, lowPower = false) {
 
         const columnsX = clamp(Math.floor(width / 2.25), 2, 6);
         const columnsZ = clamp(Math.floor(depth / 2.25), 2, 6);
-        const floors = clamp(Math.floor(height / 2.9), 3, lowPower ? 11 : 17);
+        const floors = clamp(Math.floor(height / 2.9), 3, lowPower ? 9 : 17);
         const sideOffsets = [
           { x: 0, z: depth / 2 + 0.035, rotation: 0, columns: columnsX },
           { x: 0, z: -depth / 2 - 0.035, rotation: Math.PI, columns: columnsX },
@@ -203,7 +206,7 @@ function createBuildingDistrict(scene, random, lowPower = false) {
 function createRoadNetwork(scene) {
   const asphalt = new THREE.MeshStandardMaterial({ color: 0x202832, roughness: 0.94, metalness: 0.04 });
   const sidewalk = new THREE.MeshStandardMaterial({ color: 0x77818a, roughness: 0.9 });
-  const lanePaint = new THREE.MeshBasicMaterial({ color: 0xc6c4b7 });
+  const lanePaint = new THREE.MeshStandardMaterial({ color: 0xc6c4b7, roughness: 0.8 });
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(460, 460), new THREE.MeshStandardMaterial({
     color: 0x202c2d, roughness: 1
   }));
@@ -211,11 +214,23 @@ function createRoadNetwork(scene) {
   ground.position.y = -0.18;
   scene.add(ground);
 
+  // Instancing keeps hundreds of lane dashes to just two draw calls.
+  const lineCount = 11;
+  const dashCount = 37;
+  const dashX = new THREE.InstancedMesh(new THREE.BoxGeometry(4.8, 0.025, 0.12), lanePaint, lineCount * dashCount);
+  const dashZ = new THREE.InstancedMesh(new THREE.BoxGeometry(0.12, 0.025, 4.8), lanePaint, lineCount * dashCount);
+  dashX.instanceMatrix.setUsage(THREE.StaticDrawUsage);
+  dashZ.instanceMatrix.setUsage(THREE.StaticDrawUsage);
+  const marker = new THREE.Object3D();
+  let indexX = 0;
+  let indexZ = 0;
+
   for (let lane = -210; lane <= 210; lane += 42) {
     const roadX = new THREE.Mesh(new THREE.PlaneGeometry(460, 13), asphalt);
     roadX.rotation.x = -Math.PI / 2;
     roadX.position.set(0, -0.08, lane);
     scene.add(roadX);
+
     const roadZ = new THREE.Mesh(new THREE.PlaneGeometry(13, 460), asphalt);
     roadZ.rotation.x = -Math.PI / 2;
     roadZ.position.set(lane, -0.075, 0);
@@ -226,25 +241,30 @@ function createRoadNetwork(scene) {
       pavementX.rotation.x = -Math.PI / 2;
       pavementX.position.set(0, -0.01, lane + side * 7.75);
       scene.add(pavementX);
+
       const pavementZ = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 460), sidewalk);
       pavementZ.rotation.x = -Math.PI / 2;
       pavementZ.position.set(lane + side * 7.75, -0.005, 0);
       scene.add(pavementZ);
     }
 
-    for (let dash = -220; dash <= 220; dash += 12) {
-      const markX = new THREE.Mesh(new THREE.PlaneGeometry(4.8, 0.12), lanePaint);
-      markX.rotation.x = -Math.PI / 2;
-      markX.position.set(dash, -0.035, lane);
-      scene.add(markX);
-      const markZ = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 4.8), lanePaint);
-      markZ.rotation.x = -Math.PI / 2;
-      markZ.position.set(lane, -0.03, dash);
-      scene.add(markZ);
+    for (let dash = -216; dash <= 216; dash += 12) {
+      marker.position.set(dash, -0.035, lane);
+      marker.rotation.set(0, 0, 0);
+      marker.updateMatrix();
+      dashX.setMatrixAt(indexX++, marker.matrix);
+
+      marker.position.set(lane, -0.03, dash);
+      marker.rotation.set(0, 0, 0);
+      marker.updateMatrix();
+      dashZ.setMatrixAt(indexZ++, marker.matrix);
     }
   }
-}
 
+  dashX.count = indexX;
+  dashZ.count = indexZ;
+  scene.add(dashX, dashZ);
+}
 export function createCity(canvas, callbacks = {}) {
   const hasWebGL = (() => {
     try {
@@ -262,9 +282,11 @@ export function createCity(canvas, callbacks = {}) {
   }
 
   const random = randomGenerator();
-  const lowPower = (navigator.deviceMemory && navigator.deviceMemory <= 4)
-    || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4);
-  const basePixelRatio = Math.min(window.devicePixelRatio || 1, lowPower ? 1.1 : 1.55);
+  const coarsePointer = window.matchMedia?.("(pointer: coarse)")?.matches || window.innerWidth <= 760;
+  const lowPower = coarsePointer
+    || (navigator.deviceMemory && navigator.deviceMemory <= 6)
+    || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 6);
+  const basePixelRatio = Math.min(window.devicePixelRatio || 1, lowPower ? 1.05 : 1.5);
   let currentPixelRatio = basePixelRatio;
   let disposed = false;
 
@@ -315,8 +337,8 @@ export function createCity(canvas, callbacks = {}) {
   const buildings = createBuildingDistrict(scene, random, lowPower);
   addStreetFurniture(scene, shared);
 
-  const vehicleCount = lowPower ? 12 : 24;
-  const pedestrianCount = lowPower ? 10 : 22;
+  const vehicleCount = lowPower ? 10 : 20;
+  const pedestrianCount = lowPower ? 8 : 16;
   const vehicles = Array.from({ length: vehicleCount }, (_, index) => createVehicle(scene, random, index));
   const pedestrians = Array.from({ length: pedestrianCount }, (_, index) => createPedestrian(scene, random, index));
 
@@ -489,9 +511,9 @@ export function createCity(canvas, callbacks = {}) {
     if (sampleTime >= 5) {
       const average = sampleTime / Math.max(sampleFrames, 1);
       const desired = average > 0.035
-        ? Math.max(0.78, currentPixelRatio - 0.15)
+        ? Math.max(0.72, currentPixelRatio - 0.12)
         : average < 0.021
-          ? Math.min(basePixelRatio, currentPixelRatio + 0.05)
+          ? Math.min(basePixelRatio, currentPixelRatio + 0.04)
           : currentPixelRatio;
       if (Math.abs(desired - currentPixelRatio) > 0.02) {
         currentPixelRatio = desired;
