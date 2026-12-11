@@ -110,7 +110,7 @@ function addStreetFurniture(scene, shared) {
   }
 }
 
-function createBuildingDistrict(scene, random) {
+function createBuildingDistrict(scene, random, lowPower = false) {
   const buildingMaterial = new THREE.MeshStandardMaterial({ color: 0x596879, metalness: 0.25, roughness: 0.62 });
   const windowGeometry = new THREE.BoxGeometry(1, 1, 1);
   const windowMaterial = new THREE.MeshStandardMaterial({
@@ -120,7 +120,8 @@ function createBuildingDistrict(scene, random) {
     metalness: 0.35,
     roughness: 0.26
   });
-  const windowInstances = new THREE.InstancedMesh(windowGeometry, windowMaterial, 24000);
+  const maxWindows = lowPower ? 8500 : 20000;
+  const windowInstances = new THREE.InstancedMesh(windowGeometry, windowMaterial, maxWindows);
   windowInstances.instanceMatrix.setUsage(THREE.StaticDrawUsage);
   const dummy = new THREE.Object3D();
   let windowCount = 0;
@@ -135,7 +136,7 @@ function createBuildingDistrict(scene, random) {
     for (let gz = -4; gz <= 4; gz++) {
       const centerX = gx * 42 + (random() - 0.5) * 4;
       const centerZ = gz * 42 + (random() - 0.5) * 4;
-      const buildingTotal = 2 + Math.floor(random() * 3);
+      const buildingTotal = lowPower ? 1 + Math.floor(random() * 2) : 2 + Math.floor(random() * 3);
       for (let b = 0; b < buildingTotal; b++) {
         const width = 7 + random() * 8;
         const depth = 7 + random() * 8;
@@ -167,7 +168,7 @@ function createBuildingDistrict(scene, random) {
 
         const columnsX = clamp(Math.floor(width / 2.25), 2, 6);
         const columnsZ = clamp(Math.floor(depth / 2.25), 2, 6);
-        const floors = clamp(Math.floor(height / 2.9), 3, 17);
+        const floors = clamp(Math.floor(height / 2.9), 3, lowPower ? 11 : 17);
         const sideOffsets = [
           { x: 0, z: depth / 2 + 0.035, rotation: 0, columns: columnsX },
           { x: 0, z: -depth / 2 - 0.035, rotation: Math.PI, columns: columnsX },
@@ -177,7 +178,7 @@ function createBuildingDistrict(scene, random) {
         for (const side of sideOffsets) {
           for (let floor = 1; floor <= floors; floor++) {
             for (let col = 0; col < side.columns; col++) {
-              if (windowCount >= 24000 || random() < 0.13) continue;
+              if (windowCount >= maxWindows || random() < (lowPower ? 0.22 : 0.13)) continue;
               const along = (col - (side.columns - 1) / 2) * (side.columns > 4 ? 2 : 2.3);
               dummy.position.set(
                 bx + side.x + (Math.abs(side.x) > 0 ? 0 : along),
@@ -311,7 +312,7 @@ export function createCity(canvas, callbacks = {}) {
     lampMaterial: new THREE.MeshStandardMaterial({ color: 0xffdfb1, emissive: 0xffb969, emissiveIntensity: 1.7 })
   };
   createRoadNetwork(scene);
-  const buildings = createBuildingDistrict(scene, random);
+  const buildings = createBuildingDistrict(scene, random, lowPower);
   addStreetFurniture(scene, shared);
 
   const vehicleCount = lowPower ? 12 : 24;
@@ -324,7 +325,10 @@ export function createCity(canvas, callbacks = {}) {
   let pointerStart = null;
   const onPointerDown = (event) => { pointerStart = { x: event.clientX, y: event.clientY }; };
   const onPointerUp = (event) => {
-    if (!pointerStart || Math.hypot(event.clientX - pointerStart.x, event.clientY - pointerStart.y) > 6) return;
+    if (!pointerStart) return;
+    const moved = Math.hypot(event.clientX - pointerStart.x, event.clientY - pointerStart.y) > 6;
+    pointerStart = null;
+    if (moved) return;
     const rect = canvas.getBoundingClientRect();
     pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
     pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
@@ -356,6 +360,8 @@ export function createCity(canvas, callbacks = {}) {
     const preset = viewPresets[name];
     if (!preset) return;
     transition = {
+      startPosition: camera.position.clone(),
+      startTarget: controls.target.clone(),
       position: preset.position.clone(),
       target: preset.target.clone(),
       progress: 0
@@ -378,8 +384,8 @@ export function createCity(canvas, callbacks = {}) {
     if (transition) {
       transition.progress = Math.min(1, transition.progress + delta * 1.45);
       const t = 1 - Math.pow(1 - transition.progress, 3);
-      camera.position.lerpVectors(camera.position.clone(), transition.position, t);
-      controls.target.lerp(transition.target, 0.1 + t * 0.12);
+      camera.position.lerpVectors(transition.startPosition, transition.position, t);
+      controls.target.lerpVectors(transition.startTarget, transition.target, t);
       if (transition.progress >= 1) {
         camera.position.copy(transition.position);
         controls.target.copy(transition.target);
@@ -433,6 +439,7 @@ export function createCity(canvas, callbacks = {}) {
 
   const contextLost = (event) => {
     event.preventDefault();
+    canvas.hidden = true;
     callbacks.onFallback?.();
   };
   canvas.addEventListener("webglcontextlost", contextLost, false);
