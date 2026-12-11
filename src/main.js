@@ -10,7 +10,14 @@ function renderPortfolio() {
   byId("brand-name").innerHTML = `${escapeHtml(portfolio.name)}<span class="brand-dot">.</span>`;
   byId("footer-name").innerHTML = `${escapeHtml(portfolio.name)}<span class="brand-dot">.</span>`;
   byId("hero-copy").textContent = portfolio.heroCopy;
-  byId("about-heading").textContent = portfolio.aboutHeading;
+  const aboutHeading = byId("about-heading");
+  const headingWords = String(portfolio.aboutHeading).trim().split(/\\s+/);
+  const accentWords = headingWords.splice(Math.max(1, headingWords.length - 2));
+  aboutHeading.replaceChildren(document.createTextNode(headingWords.join(" ")));
+  aboutHeading.append(document.createElement("br"));
+  const accent = document.createElement("span");
+  accent.textContent = accentWords.join(" ");
+  aboutHeading.append(accent);
   byId("about-copy").textContent = portfolio.aboutCopy;
   byId("year").textContent = new Date().getFullYear();
 
@@ -72,7 +79,7 @@ async function loadAnswers() {
       answer.textContent = entry.answer;
       const date = document.createElement("span");
       date.className = "answer-date";
-      date.textContent = entry.publishedAt ? new Date(entry.publishedAt + "Z").toLocaleDateString() : "Published";
+      date.textContent = entry.publishedAt ? new Date(entry.publishedAt.replace(" ", "T") + "Z").toLocaleDateString() : "Published";
       content.append(question, answer, date);
       item.append(number, content);
       container.append(item);
