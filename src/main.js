@@ -1,6 +1,5 @@
 import "./styles.css";
 import { portfolio } from "./data/portfolio.js";
-import { createCity } from "./city/city.js";
 
 const byId = (id) => document.getElementById(id);
 
@@ -159,32 +158,56 @@ function setupCity() {
   const status = byId("city-status");
   const tooltip = byId("city-tooltip");
   const canvas = byId("city-canvas");
-  try {
-    const city = createCity(canvas, {
-      onReady() {
-        status.innerHTML = '<span class="status-dot"></span><span>CITY ONLINE · DRAG TO EXPLORE</span>';
-      },
-      onFallback() {
-        status.innerHTML = '<span class="status-dot status-dot-muted"></span><span>2D FALLBACK VIEW</span>';
-      },
-      onLandmark(landmark) {
-        tooltip.hidden = false;
-        tooltip.textContent = `${landmark.title} — ${landmark.description}`;
-        window.setTimeout(() => { tooltip.hidden = true; }, 4200);
-      }
-    });
-    document.querySelectorAll("[data-view]").forEach((button) => {
-      button.addEventListener("click", () => {
-        document.querySelectorAll("[data-view]").forEach((item) => item.classList.toggle("is-active", item === button));
-        city.setView(button.dataset.view);
+  let city = null;
+  let cancelled = false;
+  let idleHandle = null;
+  status.innerHTML = '<span class="status-dot"></span><span>PREPARING CITY ENGINE</span>';
+
+  const startCity = async () => {
+    try {
+      // Defer the Three.js download/parse until the main page has rendered.
+      const { createCity } = await import("./city/city.js");
+      if (cancelled) return;
+      city = createCity(canvas, {
+        onReady() {
+          status.innerHTML = '<span class="status-dot"></span><span>CITY ONLINE · DRAG TO EXPLORE</span>';
+        },
+        onFallback() {
+          status.innerHTML = '<span class="status-dot status-dot-muted"></span><span>2D FALLBACK VIEW</span>';
+        },
+        onLandmark(landmark) {
+          tooltip.hidden = false;
+          tooltip.textContent = `${landmark.title} — ${landmark.description}`;
+          window.setTimeout(() => { tooltip.hidden = true; }, 4200);
+        }
       });
-    });
-    window.addEventListener("pagehide", () => city.dispose(), { once: true });
-  } catch (error) {
-    console.error("3D city initialization failed:", error);
-    canvas.hidden = true;
-    status.innerHTML = '<span class="status-dot status-dot-muted"></span><span>2D FALLBACK VIEW</span>';
+      document.querySelectorAll("[data-view]").forEach((button) => {
+        button.addEventListener("click", () => {
+          document.querySelectorAll("[data-view]").forEach((item) => item.classList.toggle("is-active", item === button));
+          city?.setView(button.dataset.view);
+        });
+      });
+    } catch (error) {
+      console.error("3D city initialization failed:", error);
+      canvas.hidden = true;
+      status.innerHTML = '<span class="status-dot status-dot-muted"></span><span>2D FALLBACK VIEW</span>';
+    }
+  };
+
+  if ("requestIdleCallback" in window) {
+    idleHandle = window.requestIdleCallback(startCity, { timeout: 1200 });
+  } else {
+    idleHandle = window.setTimeout(startCity, 250);
   }
+
+  window.addEventListener("pagehide", () => {
+    cancelled = true;
+    if (city) city.dispose();
+    if (idleHandle !== null) {
+      window.cancelIdleCallback?.(idleHandle);
+      window.clearTimeout(idleHandle);
+    }
+  }, { once: true });
 }
 
 renderPortfolio();
