@@ -1,5 +1,7 @@
 import "./styles.css";
 
+const isGitHubPagesPreview = import.meta.env.VITE_SITE_MODE === "github-pages";
+
 const inbox = document.getElementById("inbox-list");
 const message = document.getElementById("admin-message");
 const refreshButton = document.getElementById("refresh-inbox");
@@ -99,5 +101,10 @@ async function adminPost(url, body) {
   return data;
 }
 
-refreshButton.addEventListener("click", loadInbox);
-loadInbox();
+if (isGitHubPagesPreview) {
+  refreshButton.disabled = true;
+  message.textContent = "Preview mode only. This dashboard is intentionally inactive on GitHub Pages because private inbox access requires Cloudflare Access and the server-side API.";
+} else {
+  refreshButton.addEventListener("click", loadInbox);
+  loadInbox();
+}
