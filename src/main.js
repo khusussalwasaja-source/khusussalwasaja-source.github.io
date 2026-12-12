@@ -158,6 +158,8 @@ function setupQuestionForm() {
   const submit=byId("question-submit");
   const message=byId("form-message");
   const updateButton=()=>{
+    // Cloudflare may complete before this module attaches its event listener.
+    turnstileToken = turnstileToken || window.__portfolioTurnstileToken || "";
     const length=questionInput.value.trim().length;
     submit.disabled=!(length>=10 && length<=2000 && Boolean(turnstileToken));
   };
@@ -193,6 +195,7 @@ function setupQuestionForm() {
 
   form.addEventListener("submit",async(event)=>{
     event.preventDefault();
+    turnstileToken = turnstileToken || window.__portfolioTurnstileToken || "";
     const question=questionInput.value.trim();
     if(question.length<10 || question.length>2000 || !turnstileToken){
       message.textContent="Enter 10–2,000 characters and complete CAPTCHA first.";
