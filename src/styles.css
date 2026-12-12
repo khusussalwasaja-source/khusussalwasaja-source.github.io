@@ -321,3 +321,6 @@ html,body{background:#f4efe6;color:#292a24}::selection{color:#fffdf8;background:
 .turnstile-container:empty { display:none; }
 .cf-turnstile { max-width:100%;overflow:hidden; }
 #preview-qna-link[hidden] { display:none; }
+
+/* The city is explored by dragging the scene; no non-functional overlay controls. */
+.city-controls,.walk-pad{display:none!important}
