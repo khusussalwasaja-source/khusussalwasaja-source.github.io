@@ -1,4 +1,3 @@
-import "./styles.css";
 import { portfolio } from "./data/portfolio.js";
 
 const byId = (id) => document.getElementById(id);
