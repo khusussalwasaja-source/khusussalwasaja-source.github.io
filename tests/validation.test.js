@@ -17,3 +17,33 @@ test("accepts valid answers and rejects invalid answers", () => {
   assert.equal(validateAnswer(" "), null);
   assert.equal(validateAnswer("x".repeat(5001)), null);
 });
+
+
+import { readFileSync } from "node:fs";
+
+test("portfolio includes the static Cloudflare Turnstile test widget", () => {
+  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(html, /challenges\\.cloudflare\\.com\\/turnstile\\/v0\\/api\\.js/);
+  assert.match(html, /data-sitekey="1x00000000000000000000AA"/);
+  assert.match(html, /data-callback="portfolioTurnstileSuccess"/);
+});
+
+test("Studio has manual save, styling, and persistent image storage", () => {
+  const html = readFileSync(new URL("../studio/index.html", import.meta.url), "utf8");
+  const js = readFileSync(new URL("../src/studio.js", import.meta.url), "utf8");
+  const storage = readFileSync(new URL("../src/studio-storage.js", import.meta.url), "utf8");
+  assert.match(html, /id="save-draft"/);
+  assert.match(html, /href="\\/src\\/studio\\.css"/);
+  assert.match(js, /saveStudioImage/);
+  assert.match(js, /portfolio-studio-live-preview/);
+  assert.match(storage, /indexedDB\.open/);
+});
+
+test("GitHub Pages Q&A preview has a local test inbox and public test feed", () => {
+  const js = readFileSync(new URL("../src/main.js", import.meta.url), "utf8");
+  const admin = readFileSync(new URL("../src/admin.js", import.meta.url), "utf8");
+  assert.match(js, /portfolio-qna-preview-inbox/);
+  assert.match(js, /Nothing was sent to a server/);
+  assert.match(admin, /LOCAL DEMO ONLY/);
+  assert.match(admin, /portfolio-qna-preview-public/);
+});

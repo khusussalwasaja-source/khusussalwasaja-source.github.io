@@ -295,3 +295,29 @@ html,body{background:#f4efe6;color:#292a24}::selection{color:#fffdf8;background:
 .profile-photo,.project-image{border-color:rgba(100,115,91,.25);background:#e9e3d7}
 .admin-panel,.inbox-card{border-color:rgba(67,69,54,.16);background:#fffdf8}.admin-message,.inbox-question,.admin-field-label{color:#68695f}
 .inbox-status{background:#eee7da;color:#8b785d}.status-published,.status-answered{background:#e9eee4;color:#526247}
+
+
+/* Warm city motion and fallback polish. Kept transform/opacity based for mobile. */
+@media (prefers-reduced-motion: no-preference) {
+  .hero-content { animation: hero-rise .9s cubic-bezier(.2,.75,.25,1) both; }
+  .live-dot,.status-dot { animation: status-breathe 2.4s ease-in-out infinite; }
+  .skyline-fallback i { animation: skyline-drift 7s ease-in-out infinite alternate; }
+  .skyline-fallback i:nth-child(2n) { animation-delay:-2.2s; }
+  .skyline-fallback i:nth-child(3n) { animation-delay:-4.1s; }
+  .city-stage::before {
+    content:"";position:absolute;z-index:1;inset:0;pointer-events:none;
+    background:radial-gradient(ellipse at 72% 22%,rgba(244,220,177,.30),transparent 42%),
+               radial-gradient(ellipse at 18% 74%,rgba(125,139,112,.16),transparent 38%);
+    animation:city-atmosphere 16s ease-in-out infinite alternate;
+  }
+  .project-card { transition:transform .28s ease,border-color .28s ease,box-shadow .28s ease; }
+}
+@keyframes hero-rise { from{opacity:0;translate:0 18px} to{opacity:1;translate:0 0} }
+@keyframes status-breathe { 0%,100%{opacity:.72;box-shadow:0 0 5px rgba(125,224,193,.32)} 50%{opacity:1;box-shadow:0 0 15px rgba(125,224,193,.78)} }
+@keyframes skyline-drift { from{transform:scaleY(.97) translateY(2px);filter:brightness(.92)} to{transform:scaleY(1.015) translateY(-2px);filter:brightness(1.08)} }
+@keyframes city-atmosphere { from{opacity:.42;transform:translate3d(-1%,0,0) scale(1)} to{opacity:.82;transform:translate3d(1%,1%,0) scale(1.04)} }
+.skyline-fallback i { background:linear-gradient(180deg,#c0ae91,#787465)!important; border-color:rgba(255,246,226,.32)!important; box-shadow:inset 0 0 0 1px rgba(255,249,236,.1); }
+.turnstile-container { min-height:66px;display:block;margin-top:16px; }
+.turnstile-container:empty { display:none; }
+.cf-turnstile { max-width:100%;overflow:hidden; }
+#preview-qna-link[hidden] { display:none; }

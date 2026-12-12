@@ -29,7 +29,7 @@ function createVehicle(scene, random, index) {
   const length = bus ? 7.2 : 3.8 + random() * 0.8;
   const width = bus ? 2.15 : 1.85;
   const bodyMaterial = new THREE.MeshStandardMaterial({
-    color: [0xe5e9ed, 0x526d8a, 0xc9a46a, 0x29394d, 0x9cabb8][index % 5],
+    color: [0xe8dfcf, 0x73806f, 0xb97658, 0x414541, 0xc4a77e][index % 5],
     metalness: 0.48,
     roughness: 0.34
   });
@@ -40,12 +40,14 @@ function createVehicle(scene, random, index) {
   makeBox(new THREE.BoxGeometry(1, 1, 1), bodyMaterial, group, [0, 0.72, 0], [length, 0.82, width]);
   makeBox(new THREE.BoxGeometry(1, 1, 1), glassMaterial, group, [-0.2, 1.25, 0], [length * 0.46, 0.48, width * 0.88]);
   const wheelGeo = new THREE.CylinderGeometry(0.32, 0.32, 0.18, 10);
+  const wheelMeshes = [];
   for (const x of [-length * 0.31, length * 0.31]) {
     for (const z of [-width * 0.49, width * 0.49]) {
       const wheel = new THREE.Mesh(wheelGeo, darkMaterial);
       wheel.rotation.x = Math.PI / 2;
       wheel.position.set(x, 0.36, z);
       group.add(wheel);
+      wheelMeshes.push(wheel);
     }
   }
   const lampMaterial = new THREE.MeshBasicMaterial({ color: 0xffdba2 });
@@ -59,7 +61,8 @@ function createVehicle(scene, random, index) {
     speed: (bus ? 8 : 12) + random() * 8,
     bound: 188,
     offset: -188 + random() * 376,
-    laneIndex: index
+    laneIndex: index,
+    wheels: wheelMeshes
   };
   group.position.y = 0;
   scene.add(group);
@@ -69,7 +72,7 @@ function createVehicle(scene, random, index) {
 function createPedestrian(scene, random, index) {
   const group = new THREE.Group();
   const coat = new THREE.MeshStandardMaterial({
-    color: [0x65768a, 0xc28b63, 0x71877d, 0x4a5267, 0xc5c8c9][index % 5],
+    color: [0x65715e, 0xb9795d, 0xc9b99e, 0x4a4d46, 0x8b9782][index % 5],
     roughness: 0.86
   });
   const skin = new THREE.MeshStandardMaterial({ color: 0xb98567, roughness: 0.9 });
@@ -111,14 +114,14 @@ function addStreetFurniture(scene, shared) {
 }
 
 function createBuildingDistrict(scene, random, lowPower = false) {
-  const buildingMaterial = new THREE.MeshStandardMaterial({ color: 0x596879, metalness: 0.25, roughness: 0.62 });
+  const buildingMaterial = new THREE.MeshStandardMaterial({ color: 0xc9b99f, metalness: 0.12, roughness: 0.78 });
   const windowGeometry = new THREE.BoxGeometry(1, 1, 1);
   const windowMaterial = new THREE.MeshStandardMaterial({
-    color: 0x8bb9d4,
-    emissive: 0x29465d,
-    emissiveIntensity: 0.48,
-    metalness: 0.35,
-    roughness: 0.26
+    color: 0xb38f61,
+    emissive: 0x60472c,
+    emissiveIntensity: 0.34,
+    metalness: 0.18,
+    roughness: 0.34
   });
   const maxWindows = lowPower ? 5500 : 15000;
   const windowInstances = new THREE.InstancedMesh(windowGeometry, windowMaterial, maxWindows);
@@ -146,7 +149,7 @@ function createBuildingDistrict(scene, random, lowPower = false) {
         const height = 10 + Math.pow(random(), 0.62) * 42;
         const bx = centerX + (random() - 0.5) * 8;
         const bz = centerZ + (random() - 0.5) * 8;
-        const palette = [0x657383, 0x7d8c99, 0x495b6d, 0x9b9b96, 0x4e6877, 0x858b8d];
+        const palette = [0xe0d3bf, 0xc8b79f, 0xb6a28b, 0xd9c8b2, 0x9e9a86, 0xb5bda5];
         buildingMaterial.color.setHex(palette[Math.floor(random() * palette.length)]);
         const building = new THREE.Mesh(new THREE.BoxGeometry(width, height, depth), buildingMaterial.clone());
         building.position.set(bx, height / 2, bz);
@@ -159,7 +162,7 @@ function createBuildingDistrict(scene, random, lowPower = false) {
         buildingMeshes.push(building);
 
         // Thin roof edge and rooftop utility blocks add depth without heavy asset costs.
-        const roofMaterial = new THREE.MeshStandardMaterial({ color: 0x374552, metalness: 0.42, roughness: 0.56 });
+        const roofMaterial = new THREE.MeshStandardMaterial({ color: 0x686052, metalness: 0.22, roughness: 0.72 });
         const roof = new THREE.Mesh(new THREE.BoxGeometry(width + 0.18, 0.22, depth + 0.18), roofMaterial);
         roof.position.set(bx, height + 0.11, bz);
         scene.add(roof);
@@ -204,11 +207,11 @@ function createBuildingDistrict(scene, random, lowPower = false) {
 }
 
 function createRoadNetwork(scene) {
-  const asphalt = new THREE.MeshStandardMaterial({ color: 0x202832, roughness: 0.94, metalness: 0.04 });
-  const sidewalk = new THREE.MeshStandardMaterial({ color: 0x77818a, roughness: 0.9 });
-  const lanePaint = new THREE.MeshStandardMaterial({ color: 0xc6c4b7, roughness: 0.8 });
+  const asphalt = new THREE.MeshStandardMaterial({ color: 0x4a4841, roughness: 0.96, metalness: 0.02 });
+  const sidewalk = new THREE.MeshStandardMaterial({ color: 0xb0a797, roughness: 0.92 });
+  const lanePaint = new THREE.MeshStandardMaterial({ color: 0xe5d6b8, roughness: 0.84 });
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(460, 460), new THREE.MeshStandardMaterial({
-    color: 0x202c2d, roughness: 1
+    color: 0xb8ad9b, roughness: 1
   }));
   ground.rotation.x = -Math.PI / 2;
   ground.position.y = -0.18;
@@ -265,6 +268,38 @@ function createRoadNetwork(scene) {
   dashZ.count = indexZ;
   scene.add(dashX, dashZ);
 }
+function addStreetTrees(scene, random, lowPower = false) {
+  const count = lowPower ? 28 : 56;
+  const trunkGeometry = new THREE.CylinderGeometry(0.16, 0.24, 2.8, 5);
+  const crownGeometry = new THREE.SphereGeometry(1, 7, 6);
+  const trunkMaterial = new THREE.MeshStandardMaterial({ color: 0x76614c, roughness: 0.92 });
+  const crownMaterial = new THREE.MeshStandardMaterial({ color: 0x78866b, roughness: 0.88 });
+  const trunks = new THREE.InstancedMesh(trunkGeometry, trunkMaterial, count);
+  const crowns = new THREE.InstancedMesh(crownGeometry, crownMaterial, count);
+  const marker = new THREE.Object3D();
+  let placed = 0;
+  for (let lane = -168; lane <= 168 && placed < count; lane += 42) {
+    for (const side of [-1, 1]) {
+      for (let along = -168; along <= 168 && placed < count; along += 84) {
+        marker.position.set(along + (random() - 0.5) * 4, 1.4, lane + side * 10);
+        marker.scale.set(1, 1, 1);
+        marker.rotation.set(0, random() * Math.PI * 2, 0);
+        marker.updateMatrix();
+        trunks.setMatrixAt(placed, marker.matrix);
+        marker.position.y = 3.15;
+        const size = 1.8 + random() * 0.7;
+        marker.scale.set(size, size * (0.9 + random() * 0.35), size);
+        marker.updateMatrix();
+        crowns.setMatrixAt(placed, marker.matrix);
+        placed++;
+      }
+    }
+  }
+  trunks.count = placed;
+  crowns.count = placed;
+  scene.add(trunks, crowns);
+}
+
 export function createCity(canvas, callbacks = {}) {
   const random = randomGenerator();
   const coarsePointer = window.matchMedia?.("(pointer: coarse)")?.matches || window.innerWidth <= 760;
@@ -291,8 +326,8 @@ export function createCity(canvas, callbacks = {}) {
   renderer.shadowMap.enabled = false;
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x182334);
-  scene.fog = new THREE.FogExp2(0x182334, 0.00235);
+  scene.background = new THREE.Color(0xcfc3b0);
+  scene.fog = new THREE.FogExp2(0xcfc3b0, 0.00185);
   const camera = new THREE.PerspectiveCamera(54, 1, 0.1, 700);
   camera.position.set(0, 8, 24);
   const controls = new OrbitControls(camera, renderer.domElement);
@@ -308,21 +343,22 @@ export function createCity(canvas, callbacks = {}) {
   controls.panSpeed = 0.6;
   controls.screenSpacePanning = false;
 
-  scene.add(new THREE.HemisphereLight(0xc8e0f2, 0x303044, 1.9));
-  const sun = new THREE.DirectionalLight(0xffd7ad, 2.1);
+  scene.add(new THREE.HemisphereLight(0xffedcf, 0x65594b, 2.0));
+  const sun = new THREE.DirectionalLight(0xffe0bb, 2.35);
   sun.position.set(-60, 95, 45);
   scene.add(sun);
-  const fill = new THREE.DirectionalLight(0x77a8d6, 0.55);
+  const fill = new THREE.DirectionalLight(0xb0c0a5, 0.48);
   fill.position.set(55, 45, -75);
   scene.add(fill);
 
   const shared = {
-    poleMaterial: new THREE.MeshStandardMaterial({ color: 0x26323b, metalness: 0.55, roughness: 0.48 }),
-    lampMaterial: new THREE.MeshStandardMaterial({ color: 0xffdfb1, emissive: 0xffb969, emissiveIntensity: 1.7 })
+    poleMaterial: new THREE.MeshStandardMaterial({ color: 0x5a554b, metalness: 0.3, roughness: 0.65 }),
+    lampMaterial: new THREE.MeshStandardMaterial({ color: 0xffe4bd, emissive: 0xf0b86e, emissiveIntensity: 1.25 })
   };
   createRoadNetwork(scene);
   const buildings = createBuildingDistrict(scene, random, lowPower);
   addStreetFurniture(scene, shared);
+  addStreetTrees(scene, random, lowPower);
 
   const vehicleCount = lowPower ? 10 : 20;
   const pedestrianCount = lowPower ? 8 : 16;
@@ -467,8 +503,9 @@ export function createCity(canvas, callbacks = {}) {
         vehicle.rotation.y = data.direction > 0 ? 0 : Math.PI;
       } else {
         vehicle.position.set(data.lane, 0, data.offset);
-        vehicle.rotation.y = data.direction > 0 ? Math.PI / 2 : -Math.PI / 2;
+        vehicle.rotation.y = data.direction > 0 ? -Math.PI / 2 : Math.PI / 2;
       }
+      for (const wheel of data.wheels) wheel.rotation.z += data.direction * delta * 7;
     }
     for (const pedestrian of pedestrians) {
       const data = pedestrian.userData;
