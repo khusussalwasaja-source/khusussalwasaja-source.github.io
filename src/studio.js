@@ -243,20 +243,24 @@ exportButton.addEventListener("click", async () => {
     for (let i = 1; i <= 3; i++) {
       if (images.has("p" + i)) archive["public/uploads/project-" + String(i).padStart(2, "0") + ".webp"] = images.get("p" + i);
     }
-    const blob = new Blob([zipSync(archive, { level: 6 })], { type: "application/zip" });
+    const zipped = zipSync(archive, { level: 6 });
+    if (!(zipped instanceof Uint8Array) || zipped.byteLength < 100) throw new Error("The ZIP archive could not be generated.");
+    const blob = new Blob([zipped], { type: "application/zip" });
     const url = URL.createObjectURL(blob);
     document.querySelector(".studio-download-link")?.remove();
     const link = document.createElement("a");
     link.href = url;
     link.download = "portfolio-update.zip";
-    link.textContent = "Download portfolio-update.zip";
+    link.textContent = "Tap here to download portfolio-update.zip";
     link.className = "studio-download-link";
+    link.setAttribute("aria-label", "Download your portfolio ZIP file");
     status.after(link);
+    setStatus("ZIP is ready. If your phone does not start the download automatically, tap the download link below.");
     link.click();
-    setStatus("ZIP created. If download did not start, use the Download portfolio-update.zip link below.");
-    window.setTimeout(() => URL.revokeObjectURL(url), 120000);
+    window.setTimeout(() => URL.revokeObjectURL(url), 10 * 60 * 1000);
   } catch (error) {
-    setStatus("Export failed: " + (error.message || "try a smaller image."), true);
+    console.error("Portfolio ZIP export failed:", error);
+    setStatus("Export failed: " + (error?.message || "Please try again with smaller images."), true);
   } finally {
     exportButton.disabled = false;
   }
