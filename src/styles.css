@@ -1,16 +1,10 @@
 :root {
-  color-scheme: dark;
-  --bg: #080b12;
-  --panel: #101722;
-  --panel-soft: #141e2b;
-  --text: #eef2f6;
-  --muted: #a2adba;
-  --subtle: #6f7d8c;
-  --line: rgba(206, 222, 239, 0.13);
-  --violet: #a78bfa;
-  --cyan: #83d6e6;
-  --font-body: "DM Sans", system-ui, sans-serif;
-  --font-display: "Manrope", "DM Sans", sans-serif;
+  color-scheme: light;
+  --bg:#f4efe6; --panel:#fffdf8; --panel-soft:#eee7da; --text:#292a24;
+  --muted:#77776d; --subtle:#99978b; --line:rgba(67,69,54,.16);
+  --violet:#8b785d; --cyan:#64735b;
+  --font-body:"DM Sans",system-ui,sans-serif;
+  --font-display:"Manrope","DM Sans",sans-serif;
 }
 
 * { box-sizing: border-box; }
@@ -273,3 +267,31 @@ h2 { margin: 15px 0 0; font: 750 clamp(36px, 4.5vw, 60px)/1.1 var(--font-display
 
 .footer-editor-link { color:var(--cyan); font-size:10px; letter-spacing:.04em; opacity:.85; }
 .footer-editor-link:hover { opacity:1; text-decoration:underline; }
+
+
+/* Warm cream visual system: ivory, olive, sand and espresso. */
+html,body{background:#f4efe6;color:#292a24}::selection{color:#fffdf8;background:#64735b}
+.topbar{background:linear-gradient(180deg,rgba(244,239,230,.96),rgba(244,239,230,.78));border-bottom:1px solid rgba(67,69,54,.12);backdrop-filter:blur(14px)}
+.brand,.footer .brand{color:#292a24}.brand-mark{color:#fffdf8;background:#64735b}.brand-dot,.hero h1 span,h2 span{color:#8b785d}
+.main-nav{color:#55574d}.main-nav a:hover,.text-link:hover,.footer-editor-link:hover{color:#64735b}
+.nav-cta{color:#3d4037;border-color:rgba(67,69,54,.28)}.nav-cta:hover{background:#e9eee4;border-color:#64735b}
+.hero{background:#d9d1c2}.city-stage::after{background:linear-gradient(90deg,rgba(33,35,29,.42),rgba(33,35,29,.13) 42%,rgba(33,35,29,0) 78%),linear-gradient(0deg,rgba(33,35,29,.32),transparent 48%)}
+.hero h1{color:#fffdf8;text-shadow:0 3px 24px rgba(28,29,23,.2)}.hero-copy,.eyebrow,.controls-hint,.city-status{color:#fffdf8;text-shadow:0 1px 10px rgba(20,22,17,.38)}
+.eyebrow{color:#fffdf8}.section-kicker{color:#64735b}.section-overline{color:#8b785d}
+.button-primary{color:#fffdf8;background:#64735b}.button-primary:hover{background:#526247}
+.button-quiet{color:#fffdf8;border-color:rgba(255,253,248,.58);background:rgba(35,38,30,.22)}
+.view-buttons{border-color:rgba(255,253,248,.35);background:rgba(39,42,33,.42)}.view-button{color:#fffdf8}.view-button.is-active{color:#fffdf8;background:#64735b}
+.city-tooltip{border-color:rgba(255,253,248,.35);background:rgba(38,40,32,.82);color:#fffdf8}
+.intro-description p,.contact-copy>p:not(.section-overline),.section-aside{color:#68695f}
+.stat-strip{border-color:rgba(67,69,54,.16)}.stat-strip strong,.answer-number{color:#64735b}.stat-strip span,.answer-date{color:#77776d}
+.projects-section,.answers-section,.contact-section{border-color:rgba(67,69,54,.16)}.project-card{border-color:rgba(67,69,54,.15);background:#fffdf8;box-shadow:0 12px 34px rgba(65,57,41,.05)}
+.project-card:hover{border-color:rgba(100,115,91,.55)}.project-card-top{color:#858477}.project-tag{border-color:rgba(100,115,91,.28);color:#64735b}
+.project-card h3,.answer-item h3{color:#292a24}.project-card>p:not(.section-overline),.answer-item p,.empty-state{color:#68695f}
+.answer-list,.answer-item{border-color:rgba(67,69,54,.16)}.preview-note{border-color:rgba(100,115,91,.2);background:#e9eee4}
+.question-form{border-color:rgba(67,69,54,.15);background:#fffdf8;box-shadow:0 12px 34px rgba(65,57,41,.05)}
+.question-form label{color:#46483e}.question-form textarea,.admin-answer{border-color:rgba(67,69,54,.2);background:#faf7f0;color:#292a24}
+.question-form textarea::placeholder,.admin-answer::placeholder{color:#99978b}.form-hint,.form-message,.privacy-note{color:#77776d}.privacy-icon{color:#64735b}
+.footer{border-color:rgba(67,69,54,.16);color:#77776d}.footer-editor-link{color:#64735b}
+.profile-photo,.project-image{border-color:rgba(100,115,91,.25);background:#e9e3d7}
+.admin-panel,.inbox-card{border-color:rgba(67,69,54,.16);background:#fffdf8}.admin-message,.inbox-question,.admin-field-label{color:#68695f}
+.inbox-status{background:#eee7da;color:#8b785d}.status-published,.status-answered{background:#e9eee4;color:#526247}
