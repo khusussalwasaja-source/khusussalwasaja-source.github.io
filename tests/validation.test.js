@@ -21,10 +21,10 @@ test("accepts valid answers and rejects invalid answers", () => {
 
 import { readFileSync } from "node:fs";
 
-test("portfolio includes the static Cloudflare Turnstile test widget", () => {
+test("portfolio loads Cloudflare Turnstile using the build-time site key", () => {
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
   assert.ok(html.includes("https://challenges.cloudflare.com/turnstile/v0/api.js"));
-  assert.ok(html.includes('data-sitekey="1x00000000000000000000AA"'));
+  assert.ok(html.includes('data-sitekey="%VITE_TURNSTILE_SITE_KEY%"'));
   assert.ok(html.includes('data-callback="portfolioTurnstileSuccess"'));
 });
 
