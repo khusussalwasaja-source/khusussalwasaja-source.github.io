@@ -44,11 +44,11 @@ button { color: inherit; }
 .nav-cta:hover { background: rgba(255,255,255,.08); border-color: var(--cyan); }
 
 .hero { position: relative; isolation: isolate; min-height: 760px; height: 100svh; max-height: 1100px; overflow: hidden; background: #111a24; }
-.city-stage { position: absolute; inset: 0; z-index: -2; overflow: hidden; }
+.city-stage { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: auto; }
 #city-canvas { width: 100%; height: 100%; display: block; touch-action: none; outline: none; }
 #city-canvas[hidden] { display: none; }
-.city-stage::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, rgba(7,11,17,.86) 0%, rgba(7,11,17,.65) 34%, rgba(7,11,17,.08) 74%), linear-gradient(0deg, rgba(7,11,17,.65), transparent 38%); }
-.city-vignette { position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 160px rgba(0,0,0,.38); }
+.city-stage::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, rgba(7,11,17,.55) 0%, rgba(7,11,17,.26) 34%, rgba(7,11,17,.03) 74%), linear-gradient(0deg, rgba(7,11,17,.52), transparent 42%); }
+.city-vignette { position: absolute; z-index: 2; inset: 0; pointer-events: none; box-shadow: inset 0 0 160px rgba(0,0,0,.25); }
 .skyline-fallback { position: absolute; inset: auto 0 0; height: 60%; display: flex; align-items: end; justify-content: center; gap: 9px; opacity: .45; }
 .skyline-fallback i { display: block; width: 9%; height: 58%; background: linear-gradient(180deg, #41556b, #17212d); border: 1px solid rgba(190,220,240,.12); }
 .skyline-fallback i:nth-child(2n) { height: 74%; width: 6%; }
