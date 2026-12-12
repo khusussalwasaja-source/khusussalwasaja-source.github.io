@@ -2,6 +2,7 @@
 export const portfolio = {
   name: "YOUR NAME",
   role: "Independent creator · Developer",
+  profilePhoto: "",
   heroCopy: "A living digital space for work, experiments, and everything in between.",
   aboutHeading: "Curiosity is the starting point.",
   aboutCopy: "This space is yours to tell your story. Add a short introduction, what you care about, and the kind of problems you enjoy solving. Keep it personal, clear, and real.",
