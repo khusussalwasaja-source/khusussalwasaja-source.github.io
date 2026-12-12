@@ -81,14 +81,14 @@ function createPedestrian(scene, random, index) {
   head.position.y = 1.47;
   group.add(head);
   const legGeo = new THREE.CylinderGeometry(0.07, 0.08, 0.55, 6);
+  const legPivots = [];
   for (const side of [-1, 1]) {
-    const leg = new THREE.Mesh(legGeo, legs);
-    leg.position.set(side * 0.12, 0.38, 0);
-    group.add(leg);
+    const pivot = new THREE.Group(); pivot.position.set(side * 0.12, 0.64, 0);
+    const leg = new THREE.Mesh(legGeo, legs); leg.position.y = -0.27; pivot.add(leg); group.add(pivot); legPivots.push(pivot);
   }
   const lane = (index % 4 < 2 ? -1 : 1) * 10;
   const axis = index % 2 === 0 ? "x" : "z";
-  group.userData = { axis, lane, offset: random() * 360 - 180, direction: index % 3 === 0 ? -1 : 1, speed: 0.65 + random() * 0.55 };
+  group.userData = { axis, lane, offset: random() * 360 - 180, direction: index % 3 === 0 ? -1 : 1, speed: 0.65 + random() * 0.55, legPivots, phase: random() * Math.PI * 2 };
   group.position.set(axis === "x" ? group.userData.offset : lane, 0, axis === "z" ? group.userData.offset : lane);
   scene.add(group);
   return group;
@@ -266,21 +266,6 @@ function createRoadNetwork(scene) {
   scene.add(dashX, dashZ);
 }
 export function createCity(canvas, callbacks = {}) {
-  const hasWebGL = (() => {
-    try {
-      const test = document.createElement("canvas");
-      return Boolean(window.WebGLRenderingContext && (test.getContext("webgl2") || test.getContext("webgl")));
-    } catch {
-      return false;
-    }
-  })();
-
-  if (!hasWebGL) {
-    canvas.hidden = true;
-    callbacks.onFallback?.();
-    return { setView() {}, dispose() {} };
-  }
-
   const random = randomGenerator();
   const coarsePointer = window.matchMedia?.("(pointer: coarse)")?.matches || window.innerWidth <= 760;
   const lowPower = coarsePointer
@@ -290,12 +275,14 @@ export function createCity(canvas, callbacks = {}) {
   let currentPixelRatio = basePixelRatio;
   let disposed = false;
 
-  const renderer = new THREE.WebGLRenderer({
-    canvas,
-    antialias: !lowPower,
-    alpha: false,
-    powerPreference: "high-performance"
-  });
+  let renderer;
+  try {
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: !lowPower, alpha: false, powerPreference: "high-performance" });
+  } catch (error) {
+    console.warn("WebGL unavailable; using fallback.", error);
+    canvas.hidden = true; callbacks.onFallback?.();
+    return { setView() {}, move() {}, dispose() {} };
+  }
   renderer.setPixelRatio(currentPixelRatio);
   renderer.setSize(canvas.clientWidth || window.innerWidth, canvas.clientHeight || window.innerHeight, false);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -490,7 +477,10 @@ export function createCity(canvas, callbacks = {}) {
       if (data.offset < -188) data.offset = 188;
       if (data.axis === "x") pedestrian.position.set(data.offset, 0, data.lane);
       else pedestrian.position.set(data.lane, 0, data.offset);
-      pedestrian.rotation.y = Math.sin(elapsed * 2 + data.offset) * 0.08;
+      const stride = Math.sin(elapsed * 7 * data.speed + data.phase);
+      data.legPivots[0].rotation.x = stride * 0.58;
+      data.legPivots[1].rotation.x = -stride * 0.58;
+      pedestrian.rotation.y = data.axis === "x" ? (data.direction > 0 ? Math.PI / 2 : -Math.PI / 2) : (data.direction > 0 ? 0 : Math.PI);
     }
 
     if (pressedKeys.size) {
