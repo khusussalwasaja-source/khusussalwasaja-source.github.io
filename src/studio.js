@@ -1,133 +1,68 @@
-import { zipSync, strToU8 } from "fflate";
+import "./styles.css";
 import "./studio.css";
+import { zipSync, strToU8 } from "fflate";
 
 const form = document.getElementById("studio-form");
 const status = document.getElementById("studio-status");
-const textFields = ["name","role","heroCopy","aboutHeading","aboutCopy","p1title","p1category","p1description","p1href","p2title","p2category","p2description","p2href","p3title","p3category","p3description","p3href"];
-const imageFiles = new Map();
-const imagePaths = new Map();
-const draftKey = "portfolio-studio-draft-v1";
-
-function value(name) { return form.elements.namedItem(name)?.value?.trim() || ""; }
-function setStatus(message) { status.textContent = message; }
+const exportButton = document.getElementById("export-zip");
+const fields = ["name","role","heroCopy","aboutHeading","aboutCopy","p1title","p1category","p1description","p1href","p2title","p2category","p2description","p2href","p3title","p3category","p3description","p3href"];
+const images = new Map();
+const $ = (id) => document.getElementById(id);
+const value = (name) => form.elements.namedItem(name)?.value?.trim() || "";
+function setStatus(message, error = false) { status.textContent = message; status.dataset.state = error ? "error" : "success"; }
 function saveDraft() {
-  const draft = Object.fromEntries(textFields.map((key) => [key, value(key)]));
-  try { localStorage.setItem(draftKey, JSON.stringify(draft)); } catch {}
+  const draft = Object.fromEntries(fields.map((key) => [key, value(key)]));
+  try { localStorage.setItem("portfolio-studio-draft-v2", JSON.stringify(draft)); setStatus("Draft tersimpan otomatis di browser ini."); return true; }
+  catch { setStatus("Penyimpanan browser penuh/dibatasi. Export ZIP masih bisa digunakan.", true); return false; }
 }
 function loadDraft() {
-  try {
-    const draft = JSON.parse(localStorage.getItem(draftKey) || "{}");
-    for (const key of textFields) if (typeof draft[key] === "string") form.elements.namedItem(key).value = draft[key];
-  } catch {}
-}
-function safeFileName(file) {
-  const extension = "webp";
-  return file ? extension : "";
+  try { const draft = JSON.parse(localStorage.getItem("portfolio-studio-draft-v2") || "{}"); for (const key of fields) { const field = form.elements.namedItem(key); if (field && typeof draft[key] === "string") field.value = draft[key]; } }
+  catch { setStatus("Draft lama tidak dapat dibaca. Lo bisa mulai draft baru.", true); }
 }
 async function compressImage(file) {
-  if (!file) return null;
-  if (!file.type.startsWith("image/")) throw new Error("Choose an image file.");
-  if (file.size > 15 * 1024 * 1024) throw new Error("Each original image must be under 15 MB.");
-  const bitmap = await createImageBitmap(file);
-  const maxSide = 1800;
-  const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
-  const context = canvas.getContext("2d", { alpha: false });
-  context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  bitmap.close();
-  const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/webp", 0.84));
-  if (!blob) throw new Error("Could not process this image.");
+  if (!file || !file.type.startsWith("image/")) throw new Error("Pilih gambar JPG, PNG, atau WebP.");
+  if (file.size > 15 * 1024 * 1024) throw new Error("Ukuran foto asli maksimal 15 MB.");
+  let source;
+  if ("createImageBitmap" in window) source = await createImageBitmap(file);
+  else { const img = new Image(); img.src = URL.createObjectURL(file); await img.decode(); source = img; }
+  const scale = Math.min(1, 1800 / Math.max(source.width, source.height));
+  const canvas = document.createElement("canvas"); canvas.width = Math.max(1, Math.round(source.width * scale)); canvas.height = Math.max(1, Math.round(source.height * scale));
+  const ctx = canvas.getContext("2d"); if (!ctx) throw new Error("Browser tidak bisa memproses gambar.");
+  ctx.fillStyle = "#f4efe6"; ctx.fillRect(0,0,canvas.width,canvas.height); ctx.drawImage(source,0,0,canvas.width,canvas.height); source.close?.();
+  const blob = await new Promise((resolve) => canvas.toBlob(resolve,"image/webp",0.84)); if (!blob) throw new Error("Gagal mengompres gambar.");
   return new Uint8Array(await blob.arrayBuffer());
 }
-const imageInputs = [
-  ["profile-image","profile","profile-preview","public/uploads/profile.webp"],
-  ["p1-image","p1","p1-preview","public/uploads/project-01.webp"],
-  ["p2-image","p2","p2-preview","public/uploads/project-02.webp"],
-  ["p3-image","p3","p3-preview","public/uploads/project-03.webp"]
-];
-for (const [inputId,key,previewId,path] of imageInputs) {
-  const input = document.getElementById(inputId);
-  input.addEventListener("change", async () => {
-    const file = input.files?.[0];
-    if (!file) return;
-    try {
-      const bytes = await compressImage(file);
-      imageFiles.set(key, bytes);
-      imagePaths.set(key, path);
-      const preview = document.getElementById(previewId);
-      const blob = new Blob([bytes], { type: "image/webp" });
-      if (preview.dataset.url) URL.revokeObjectURL(preview.dataset.url);
-      preview.dataset.url = URL.createObjectURL(blob);
-      preview.src = preview.dataset.url;
-      preview.hidden = false;
-      setStatus(file.name + " added and optimized.");
-    } catch (error) {
-      input.value = "";
-      setStatus(error.message || "Could not process image.");
-    }
+const imageInputs = [["profile-image","profile","profile-preview"],["p1-image","p1","p1-preview"],["p2-image","p2","p2-preview"],["p3-image","p3","p3-preview"]];
+for (const [inputId,key,previewId] of imageInputs) {
+  $(inputId).addEventListener("change", async () => {
+    const file = $(inputId).files?.[0]; if (!file) return; $(inputId).disabled = true; setStatus("Mengoptimalkan " + file.name + "…");
+    try { const bytes = await compressImage(file); images.set(key,bytes); const preview = $(previewId); const url = URL.createObjectURL(new Blob([bytes],{type:"image/webp"})); if (preview.dataset.objectUrl) URL.revokeObjectURL(preview.dataset.objectUrl); preview.dataset.objectUrl=url; preview.src=url; preview.hidden=false; setStatus(file.name + " berhasil ditambahkan."); }
+    catch (error) { $(inputId).value=""; setStatus(error.message || "Foto gagal diproses.",true); }
+    finally { $(inputId).disabled=false; }
   });
 }
-form.addEventListener("input", saveDraft);
+form.addEventListener("input", () => { clearTimeout(form._saveTimer); form._saveTimer=setTimeout(saveDraft,250); });
 form.addEventListener("change", saveDraft);
-document.getElementById("preview-site").addEventListener("click", () => {
+$("preview-site").addEventListener("click", () => {
   saveDraft();
-  setStatus("Draft saved on this device. The website preview opens in a new tab; exported files are needed to publish.");
-  window.open("/", "_blank", "noopener");
+  const draft = { name:value("name") || "YOUR NAME", role:value("role") || "Independent creator", heroCopy:value("heroCopy"), aboutHeading:value("aboutHeading"), aboutCopy:value("aboutCopy"), projects:[1,2,3].map((i) => ({number:String(i).padStart(2,"0"),title:value("p"+i+"title"),category:value("p"+i+"category"),description:value("p"+i+"description"),href:value("p"+i+"href") || "#contact",tag:"PREVIEW"})).filter((p) => p.title) };
+  try { localStorage.setItem("portfolio-studio-live-preview",JSON.stringify(draft)); const tab=window.open("/?studioPreview=1","_blank"); if (!tab) setStatus("Pop-up diblokir. Izinkan pop-up browser lalu tekan Preview lagi.",true); else setStatus("Preview draft terbaru sudah dibuka. Foto akan tampil setelah export dan commit."); }
+  catch { setStatus("Browser tidak mengizinkan penyimpanan preview.",true); }
 });
-document.getElementById("export-zip").addEventListener("click", async () => {
-  const button = document.getElementById("export-zip");
-  button.disabled = true;
+exportButton.addEventListener("click", async () => {
+  exportButton.disabled=true; setStatus("Menyiapkan file portfolio dan foto…");
   try {
-    saveDraft();
-    const projects = [];
-    for (let i=1;i<=3;i++) {
-      const title = value("p"+i+"title");
-      if (!title) continue;
-      const imageKey = "p"+i;
-      projects.push({
-        number: String(i).padStart(2,"0"),
-        title,
-        category: value("p"+i+"category") || "PROJECT",
-        description: value("p"+i+"description"),
-        href: value("p"+i+"href") || "#contact",
-        tag: "SELECTED WORK",
-        ...(imageFiles.has(imageKey) ? { image: "/uploads/project-"+String(i).padStart(2,"0")+".webp", imageAlt: title+" project cover" } : {})
-      });
-    }
-    const data = {
-      name: value("name") || "YOUR NAME",
-      role: value("role") || "Independent creator",
-      heroCopy: value("heroCopy") || "A living digital space for work, experiments, and everything in between.",
-      aboutHeading: value("aboutHeading") || "Curiosity is the starting point.",
-      aboutCopy: value("aboutCopy") || "Add your introduction in Portfolio Studio.",
-      ...(imageFiles.has("profile") ? { profilePhoto: "/uploads/profile.webp" } : {}),
-      projects
-    };
-    const moduleText = "// Generated by Portfolio Studio. Edit this file to update your public portfolio.\nexport const portfolio = "+JSON.stringify(data,null,2)+";\n";
-    const archive = {
-      "src/data/portfolio.js": strToU8(moduleText),
-      "PORTFOLIO-IMPORT.txt": strToU8("Portfolio update package\n\n1. Extract this ZIP in the repository root.\n2. It replaces src/data/portfolio.js.\n3. Copy public/uploads/* into the repository public/uploads/ folder.\n4. Commit and push to main.\n5. GitHub Pages redeploys automatically.\n\nThis ZIP contains only the content you entered and selected images.\n")
-    };
-    if (imageFiles.has("profile")) archive["public/uploads/profile.webp"] = imageFiles.get("profile");
-    for (let i=1;i<=3;i++) {
-      const key="p"+i;
-      if (imageFiles.has(key)) archive["public/uploads/project-"+String(i).padStart(2,"0")+".webp"] = imageFiles.get(key);
-    }
-    const zipped = zipSync(archive, { level: 6 });
-    const blob = new Blob([zipped], { type: "application/zip" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = "portfolio-update.zip";
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 30000);
-    setStatus("Export complete. Upload the ZIP contents to the repository root and commit the changes to publish.");
-  } catch (error) {
-    setStatus(error.message || "Export failed. Try smaller photos.");
-  } finally {
-    button.disabled = false;
-  }
+    saveDraft(); const projects=[];
+    for (let i=1;i<=3;i++) { const title=value("p"+i+"title"); if (!title) continue; projects.push({number:String(i).padStart(2,"0"),title,category:value("p"+i+"category") || "PROJECT",description:value("p"+i+"description"),href:value("p"+i+"href") || "#contact",tag:"SELECTED WORK",...(images.has("p"+i) ? {image:"/uploads/project-"+String(i).padStart(2,"0")+".webp",imageAlt:title+" project cover"} : {})}); }
+    const data={name:value("name") || "YOUR NAME",role:value("role") || "Independent creator",heroCopy:value("heroCopy") || "A living digital space for work, experiments, and everything in between.",aboutHeading:value("aboutHeading") || "Curiosity is the starting point.",aboutCopy:value("aboutCopy") || "Add your introduction in Portfolio Studio.",...(images.has("profile") ? {profilePhoto:"/uploads/profile.webp"} : {}),projects};
+    const archive={"src/data/portfolio.js":strToU8("// Generated by Portfolio Studio.\nexport const portfolio = "+JSON.stringify(data,null,2)+";\n"),"PORTFOLIO-IMPORT.txt":strToU8("Extract this ZIP in the repository root, replace src/data/portfolio.js, and commit to main. Images are under public/uploads/.\n")};
+    if (images.has("profile")) archive["public/uploads/profile.webp"]=images.get("profile");
+    for (let i=1;i<=3;i++) if (images.has("p"+i)) archive["public/uploads/project-"+String(i).padStart(2,"0")+".webp"]=images.get("p"+i);
+    const blob=new Blob([zipSync(archive,{level:6})],{type:"application/zip"}); const url=URL.createObjectURL(blob);
+    document.querySelector(".studio-download-link")?.remove(); const link=document.createElement("a"); link.href=url; link.download="portfolio-update.zip"; link.textContent="Download portfolio-update.zip"; link.className="studio-download-link";
+    link.style.cssText="display:inline-flex;margin-top:14px;padding:12px 16px;border-radius:999px;background:#4b5d49;color:white;font-weight:700;text-decoration:none;position:relative;z-index:5"; status.after(link); link.click();
+    setStatus("ZIP berhasil dibuat. Jika unduhan tidak otomatis, tekan link Download portfolio-update.zip di bawah ini."); window.setTimeout(() => URL.revokeObjectURL(url),120000);
+  } catch (error) { setStatus("Export gagal: "+(error.message || "coba foto lebih kecil."),true); }
+  finally { exportButton.disabled=false; }
 });
-loadDraft();
+loadDraft(); setStatus("Studio siap. Draft tersimpan otomatis saat lo mengetik.");
