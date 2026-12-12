@@ -47,3 +47,30 @@ test("GitHub Pages Q&A preview has a local test inbox and public test feed", () 
   assert.ok(admin.includes("LOCAL DEMO ONLY"));
   assert.ok(admin.includes("portfolio-qna-preview-public"));
 });
+
+
+test("Turnstile token survives a callback that fires before the app module", () => {
+  const js = readFileSync(new URL("../src/main.js", import.meta.url), "utf8");
+  assert.ok(js.includes('turnstileToken = turnstileToken || window.__portfolioTurnstileToken || ""'));
+  assert.ok(js.includes('window.__portfolioTurnstileToken || ""'));
+});
+
+test("Portfolio main page does not render non-functional movement overlays", () => {
+  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.ok(!html.includes('class="city-controls"'));
+  assert.ok(!html.includes('class="walk-pad"'));
+});
+
+test("City scene includes modeled storefronts, textured asphalt and a pedestrian crossing", () => {
+  const city = readFileSync(new URL("../src/city/city.js", import.meta.url), "utf8");
+  assert.ok(city.includes("Ground-floor shopfronts"));
+  assert.ok(city.includes("CanvasTexture"));
+  assert.ok(city.includes("pedestrian crossing"));
+  assert.ok(city.includes("new THREE.Vector3(0, 4.4, 25)"));
+});
+
+test("Studio export provides a manual download fallback on mobile browsers", () => {
+  const js = readFileSync(new URL("../src/studio.js", import.meta.url), "utf8");
+  assert.ok(js.includes("Tap here to download portfolio-update.zip"));
+  assert.ok(js.includes("zipSync(archive"));
+});
