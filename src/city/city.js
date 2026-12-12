@@ -300,12 +300,12 @@ export function createCity(canvas, callbacks = {}) {
   renderer.setSize(canvas.clientWidth || window.innerWidth, canvas.clientHeight || window.innerHeight, false);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.12;
+  renderer.toneMappingExposure = 1.28;
   renderer.shadowMap.enabled = false;
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x111a24);
-  scene.fog = new THREE.FogExp2(0x111a24, 0.0029);
+  scene.background = new THREE.Color(0x182334);
+  scene.fog = new THREE.FogExp2(0x182334, 0.00235);
   const camera = new THREE.PerspectiveCamera(54, 1, 0.1, 700);
   camera.position.set(0, 8, 24);
   const controls = new OrbitControls(camera, renderer.domElement);
@@ -321,7 +321,7 @@ export function createCity(canvas, callbacks = {}) {
   controls.panSpeed = 0.6;
   controls.screenSpacePanning = false;
 
-  scene.add(new THREE.HemisphereLight(0xb9d7ec, 0x27302b, 1.65));
+  scene.add(new THREE.HemisphereLight(0xc8e0f2, 0x303044, 1.9));
   const sun = new THREE.DirectionalLight(0xffd7ad, 2.1);
   sun.position.set(-60, 95, 45);
   scene.add(sun);
