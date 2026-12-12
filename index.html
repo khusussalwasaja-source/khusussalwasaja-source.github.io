@@ -122,7 +122,7 @@
               <span class="form-hint">10–2,000 characters</span>
               <button class="button button-primary" id="question-submit" type="submit" disabled>Send question <span aria-hidden="true">↗</span></button>
             </div>
-            <div id="turnstile-container" class="turnstile-container"><div class="cf-turnstile" data-sitekey="1x00000000000000000000AA" data-theme="light" data-callback="portfolioTurnstileSuccess" data-expired-callback="portfolioTurnstileExpired" data-error-callback="portfolioTurnstileError"></div></div>
+            <div id="turnstile-container" class="turnstile-container"><div class="cf-turnstile" data-sitekey="%VITE_TURNSTILE_SITE_KEY%" data-theme="light" data-callback="portfolioTurnstileSuccess" data-expired-callback="portfolioTurnstileExpired" data-error-callback="portfolioTurnstileError"></div></div>
             <p class="form-message" id="form-message" role="status" aria-live="polite">Anti-spam verification is being prepared.</p>
           </form>
         </section>
