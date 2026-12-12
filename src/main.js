@@ -20,6 +20,13 @@ function renderPortfolio() {
   accent.textContent = accentWords.join(" ");
   aboutHeading.append(accent);
   byId("about-copy").textContent = portfolio.aboutCopy;
+  const profilePhoto = byId("profile-photo");
+  if (portfolio.profilePhoto) {
+    profilePhoto.src = portfolio.profilePhoto;
+    profilePhoto.hidden = false;
+  } else {
+    profilePhoto.hidden = true;
+  }
   byId("year").textContent = new Date().getFullYear();
 
   const grid = byId("project-grid");
@@ -30,6 +37,15 @@ function renderPortfolio() {
     const top = document.createElement("div");
     top.className = "project-card-top";
     top.innerHTML = `<span>${escapeHtml(project.number)}</span><span class="project-tag">${escapeHtml(project.tag)}</span>`;
+    if (project.image) {
+      const image = document.createElement("img");
+      image.className = "project-image";
+      image.src = project.image;
+      image.alt = project.imageAlt || project.title;
+      image.loading = "lazy";
+      image.decoding = "async";
+      article.append(image);
+    }
     const category = document.createElement("p");
     category.className = "section-overline";
     category.textContent = project.category;
