@@ -270,3 +270,6 @@ h2 { margin: 15px 0 0; font: 750 clamp(36px, 4.5vw, 60px)/1.1 var(--font-display
   color: #8492a0;
   font-size: 10px;
 }
+
+.footer-editor-link { color:var(--cyan); font-size:10px; letter-spacing:.04em; opacity:.85; }
+.footer-editor-link:hover { opacity:1; text-decoration:underline; }
