@@ -5,24 +5,29 @@ const isGitHubPagesPreview = import.meta.env.VITE_SITE_MODE === "github-pages";
 const TURNSTILE_TEST_SITE_KEY = "1x00000000000000000000AA";
 
 function renderPortfolio() {
-  document.title = portfolio.name === "YOUR NAME"
+  let activePortfolio = portfolio;
+  if (new URLSearchParams(location.search).get("studioPreview") === "1") {
+    try { const draft = JSON.parse(localStorage.getItem("portfolio-studio-live-preview") || "null"); if (draft) activePortfolio = { ...portfolio, ...draft }; } catch {}
+  }
+  const content = activePortfolio;
+  document.title = content.name === "YOUR NAME"
     ? "[Your Name] — Immersive City Portfolio"
-    : `${portfolio.name} — Immersive Portfolio`;
-  byId("brand-name").innerHTML = `${escapeHtml(portfolio.name)}<span class="brand-dot">.</span>`;
-  byId("footer-name").innerHTML = `${escapeHtml(portfolio.name)}<span class="brand-dot">.</span>`;
-  byId("hero-copy").textContent = portfolio.heroCopy;
+    : `${content.name} — Immersive Portfolio`;
+  byId("brand-name").innerHTML = `${escapeHtml(content.name)}<span class="brand-dot">.</span>`;
+  byId("footer-name").innerHTML = `${escapeHtml(content.name)}<span class="brand-dot">.</span>`;
+  byId("hero-copy").textContent = content.heroCopy;
   const aboutHeading = byId("about-heading");
-  const headingWords = String(portfolio.aboutHeading).trim().split(/\s+/);
+  const headingWords = String(content.aboutHeading).trim().split(/\s+/);
   const accentWords = headingWords.splice(Math.max(1, headingWords.length - 2));
   aboutHeading.replaceChildren(document.createTextNode(headingWords.join(" ")));
   aboutHeading.append(document.createElement("br"));
   const accent = document.createElement("span");
   accent.textContent = accentWords.join(" ");
   aboutHeading.append(accent);
-  byId("about-copy").textContent = portfolio.aboutCopy;
+  byId("about-copy").textContent = content.aboutCopy;
   const profilePhoto = byId("profile-photo");
-  if (portfolio.profilePhoto) {
-    profilePhoto.src = portfolio.profilePhoto;
+  if (content.profilePhoto) {
+    profilePhoto.src = content.profilePhoto;
     profilePhoto.hidden = false;
   } else {
     profilePhoto.hidden = true;
@@ -31,7 +36,7 @@ function renderPortfolio() {
 
   const grid = byId("project-grid");
   grid.replaceChildren();
-  portfolio.projects.forEach((project) => {
+  content.projects.forEach((project) => {
     const article = document.createElement("article");
     article.className = "project-card";
     const top = document.createElement("div");
