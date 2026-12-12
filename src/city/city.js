@@ -161,6 +161,41 @@ function createBuildingDistrict(scene, random, lowPower = false) {
         scene.add(building);
         buildingMeshes.push(building);
 
+        // Ground-floor shopfronts: recessed glazing, timber frames, signage and fabric awnings.
+        // These give the street a recognizable small-town main-street silhouette.
+        const frontZ = bz + depth / 2 + 0.09;
+        const shopGlass = new THREE.MeshStandardMaterial({ color: 0x263b3c, metalness: 0.24, roughness: 0.22, emissive: 0x152321, emissiveIntensity: 0.12 });
+        const shopTrim = new THREE.MeshStandardMaterial({ color: 0xeee0c8, roughness: 0.76 });
+        const shopWood = new THREE.MeshStandardMaterial({ color: 0x765c43, roughness: 0.82 });
+        const awningMaterial = new THREE.MeshStandardMaterial({
+          color: [0x9b5946, 0x6f8068, 0xc2a77d, 0x8a7762][Math.floor(random() * 4)],
+          roughness: 0.88
+        });
+        const shopCount = Math.max(1, Math.min(3, Math.floor(width / 3.2)));
+        const shopWidth = (width - 0.8) / shopCount;
+        for (let shop = 0; shop < shopCount; shop++) {
+          const sx = bx - width / 2 + 0.4 + shopWidth * (shop + 0.5);
+          const isDoor = shop === Math.floor(shopCount / 2);
+          const glass = new THREE.Mesh(
+            new THREE.BoxGeometry(shopWidth * (isDoor ? 0.48 : 0.78), isDoor ? 2.15 : 2.05, 0.12),
+            isDoor ? shopWood : shopGlass
+          );
+          glass.position.set(sx, 1.25, frontZ);
+          scene.add(glass);
+          const header = new THREE.Mesh(new THREE.BoxGeometry(shopWidth * 0.94, 0.42, 0.2), shopTrim);
+          header.position.set(sx, 2.55, frontZ + 0.05);
+          scene.add(header);
+          if (height > 13 && random() > 0.22) {
+            const awning = new THREE.Mesh(new THREE.BoxGeometry(shopWidth * 0.98, 0.16, 1.05), awningMaterial);
+            awning.position.set(sx, 3.02, frontZ + 0.48);
+            awning.rotation.x = -0.08;
+            scene.add(awning);
+          }
+        }
+        const fascia = new THREE.Mesh(new THREE.BoxGeometry(width * 0.94, 0.32, 0.22), shopWood);
+        fascia.position.set(bx, 3.38, frontZ + 0.04);
+        scene.add(fascia);
+
         // Thin roof edge and rooftop utility blocks add depth without heavy asset costs.
         const roofMaterial = new THREE.MeshStandardMaterial({ color: 0x686052, metalness: 0.22, roughness: 0.72 });
         const roof = new THREE.Mesh(new THREE.BoxGeometry(width + 0.18, 0.22, depth + 0.18), roofMaterial);
@@ -210,6 +245,23 @@ function createRoadNetwork(scene) {
   const asphalt = new THREE.MeshStandardMaterial({ color: 0x4a4841, roughness: 0.96, metalness: 0.02 });
   const sidewalk = new THREE.MeshStandardMaterial({ color: 0xb0a797, roughness: 0.92 });
   const lanePaint = new THREE.MeshStandardMaterial({ color: 0xe5d6b8, roughness: 0.84 });
+  // A subtle procedural asphalt grain keeps the road from reading as a flat vector strip.
+  const asphaltCanvas = document.createElement("canvas");
+  asphaltCanvas.width = asphaltCanvas.height = 256;
+  const asphaltContext = asphaltCanvas.getContext("2d");
+  asphaltContext.fillStyle = "#4a4841";
+  asphaltContext.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 5200; i++) {
+    const shade = 55 + Math.floor(Math.random() * 45);
+    asphaltContext.fillStyle = `rgba(${shade},${shade},${shade - 4},${Math.random() * 0.12})`;
+    const size = Math.random() * 2 + 0.4;
+    asphaltContext.fillRect(Math.random() * 256, Math.random() * 256, size, size);
+  }
+  const asphaltTexture = new THREE.CanvasTexture(asphaltCanvas);
+  asphaltTexture.wrapS = asphaltTexture.wrapT = THREE.RepeatWrapping;
+  asphaltTexture.repeat.set(8, 2);
+  asphaltTexture.colorSpace = THREE.SRGBColorSpace;
+  asphalt.map = asphaltTexture;
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(460, 460), new THREE.MeshStandardMaterial({
     color: 0xb8ad9b, roughness: 1
   }));
@@ -267,6 +319,25 @@ function createRoadNetwork(scene) {
   dashX.count = indexX;
   dashZ.count = indexZ;
   scene.add(dashX, dashZ);
+
+  // Raised curb edges and a pedestrian crossing at the central main-street junction.
+  const curbMaterial = new THREE.MeshStandardMaterial({ color: 0xd0c4b0, roughness: 0.9 });
+  for (const lane of [-210, -168, -126, -84, -42, 0, 42, 84, 126, 168, 210]) {
+    for (const side of [-1, 1]) {
+      const curbX = new THREE.Mesh(new THREE.BoxGeometry(460, 0.22, 0.22), curbMaterial);
+      curbX.position.set(0, 0.02, lane + side * 6.62);
+      scene.add(curbX);
+      const curbZ = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.22, 460), curbMaterial);
+      curbZ.position.set(lane + side * 6.62, 0.02, 0);
+      scene.add(curbZ);
+    }
+  }
+  const crossingMaterial = new THREE.MeshStandardMaterial({ color: 0xf0e8d8, roughness: 0.9 });
+  for (let stripe = 0; stripe < 9; stripe++) {
+    const mark = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.035, 4.2), crossingMaterial);
+    mark.position.set(-5.1 + stripe * 1.28, -0.025, 8.4);
+    scene.add(mark);
+  }
 }
 function addStreetTrees(scene, random, lowPower = false) {
   const count = lowPower ? 28 : 56;
@@ -396,7 +467,7 @@ export function createCity(canvas, callbacks = {}) {
 
   let transition = null;
   const viewPresets = {
-    street: { position: new THREE.Vector3(0, 7, 25), target: new THREE.Vector3(0, 4, 0) },
+    street: { position: new THREE.Vector3(0, 4.4, 25), target: new THREE.Vector3(0, 1.55, 0) },
     aerial: { position: new THREE.Vector3(0, 112, 74), target: new THREE.Vector3(0, 0, 0) },
     reset: { position: new THREE.Vector3(0, 8, 25), target: new THREE.Vector3(0, 4, 0) }
   };
