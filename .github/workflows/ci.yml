@@ -36,4 +36,6 @@ jobs:
       - name: Run tests
         run: npm test
       - name: Build website
+        env:
+          VITE_TURNSTILE_SITE_KEY: 1x00000000000000000000AA
         run: npm run build
