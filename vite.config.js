@@ -9,7 +9,8 @@ export default defineConfig({
     rollupOptions: {
       input: {
         home: "index.html",
-        admin: "admin/index.html"
+        admin: "admin/index.html",
+        studio: "studio/index.html"
       }
     }
   }
